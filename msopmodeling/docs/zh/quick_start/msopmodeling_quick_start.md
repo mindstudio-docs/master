@@ -74,16 +74,16 @@ CSV 使用所选 SoC 的最大核数和模型默认属性，不从 `Block Num` �
 
 ```shell
 # 理论极限模式，结果写入默认目录 msopmodeling_output/
-msopmodeling theo -i input.json -s 910B4
+msopmodeling theo -i input.json -s 910B1
 
 # 工程可达模式，结果写入 result_dir/
-msopmodeling eng -i input.json -s 910B4 -o result_dir
+msopmodeling eng -i input.json -s 910B1 -o result_dir
 
 # profiler op_summary CSV，仅支持理论极限模式，必须指定芯片
-msopmodeling theo -i op_summary.csv -s 910B4 -o result_op_summary
+msopmodeling theo -i op_summary.csv -s 910B1 -o result_op_summary
 
 # profiler kernel_details CSV，同样使用理论极限模式
-msopmodeling theo -i kernel_details.csv -s 910B4 -o result_kernel_details
+msopmodeling theo -i kernel_details.csv -s 910B1 -o result_kernel_details
 ```
 
 **参数说明：**
@@ -92,16 +92,16 @@ msopmodeling theo -i kernel_details.csv -s 910B4 -o result_kernel_details
 |------|----|------|
 | `theo` / `eng` | 是  | 建模模式；与 JSON 中 `backend_type` 冲突时会报错退出 |
 | `-i / --input` | 是  | 输入文件路径，按内容识别 JSON 数组或上述两种 CSV；CSV 仅支持 `theo` |
-| `-s / --soc-type` | 清单查询、CSV 预测时必填 | 芯片型号由 `ArchName` 定义，如 `910B1`、`910B4`、`950`；JSON 预测时可省略，但每条输入必须提供 `accelerator` 配置路径 |
+| `-s / --soc-type` | 清单查询、CSV 预测时必填 | 芯片型号由 `ArchName` 定义，如 `910B1`、`950PR_9579`；JSON 预测时可省略，但每条输入必须提供 `accelerator` 配置路径 |
 | `-o / --output` | 否  | 输出目录，默认 `msopmodeling_output`；不存在时自动创建，已存在时直接复用 |
 | `-v / --verbose` | 否  | 输出 DEBUG 级别详细日志 |
 
 ### 5.1 查看指定模式下的算子清单
 
 ```shell
-msopmodeling theo list -s 910B4
-msopmodeling eng  list -s 910B4
-msopmodeling eng  list -s 950
+msopmodeling theo list -s 910B1
+msopmodeling eng  list -s 910B1
+msopmodeling eng  list -s 950PR_9579
 ```
 
 `list` 按算子注册的架构支持范围查询清单，不接受 `-i`、`-o`，也不会产生输出文件；`-s` 必填。省略 `list` 时执行性能预测。

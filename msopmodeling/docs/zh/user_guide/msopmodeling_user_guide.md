@@ -82,8 +82,8 @@ GEMM 等模型包含随机搜索，重复配置共享首次成功搜索结果；
 
 | 系列 | 型号 |
 |------|------|
-| 昇腾 910 系列 | `910B1`、`910B4`、`910B3`、`910B4-1` |
-| A5 系列 | `950` |
+| 昇腾 910 系列 | `910B1` |
+| A5 系列 | `950PR_9579` |
 
 `910C` 是 `910B1` 的命令行别名。新增内置 SoC 时，需要同时更新 `src/msopmodeling/_internal/core/arch/names.py` 中的 `ArchName` 和对应硬件配置；仅增加配置文件不会自动成为命令行可选型号。
 
@@ -162,13 +162,13 @@ GEMM 等模型包含随机搜索，重复配置共享首次成功搜索结果；
 msopmodeling theo -i input_theo.json -s 910B1
 
 # 工程可达模式，结果写入 result_dir/
-msopmodeling eng -i input_eng.json -s 910B4 -o result_dir
+msopmodeling eng -i input_eng.json -s 910B1 -o result_dir
 
 # profiler op_summary CSV，仅支持 theo，必须指定 -s
-msopmodeling theo -i op_summary.csv -s 910B4 -o result_op_summary
+msopmodeling theo -i op_summary.csv -s 910B1 -o result_op_summary
 
 # profiler kernel_details CSV，仅支持 theo，必须指定 -s
-msopmodeling theo -i kernel_details.csv -s 910B4 -o result_kernel_details
+msopmodeling theo -i kernel_details.csv -s 910B1 -o result_kernel_details
 ```
 
 **完整参数说明：**
@@ -179,15 +179,17 @@ msopmodeling theo -i kernel_details.csv -s 910B4 -o result_kernel_details
 | `list` | 否  | 指定时查询算子清单；省略时执行性能预测 |
 | `-i / --input` | 预测时必填 | 输入文件路径，按内容识别 JSON 数组、`op_summary` CSV 或 `kernel_details` CSV，与文件名无关；CSV 仅支持 `theo`；`list` 不接受此参数 |
 | `-o / --output` | 否  | 输出目录，默认 `msopmodeling_output`；不存在时自动创建，已存在时直接复用 |
-| `-s / --soc-type` | 清单查询、CSV 预测时必填 | 选择 `ArchName` 中的芯片型号，如 `910B1`、`950`；JSON 预测时省略则要求每条输入提供 `accelerator` |
+| `-s / --soc-type` | 清单查询、CSV 预测时必填 | 选择 `ArchName` 中的芯片型号，如 `910B1`、`950PR_9579`；JSON 预测时省略则要求每条输入提供 `accelerator` |
 | `-v / --verbose` | 否  | 输出 DEBUG 级别详细日志，便于排查问题 |
+
+THEO正式支持的前端输入为PyTorch参考实现和样例输入张量。THEO的Tile DSL和Triton TTIR输入已弃用。
 
 ### 5.1 查看算子清单
 
 ```shell
 msopmodeling theo list -s 910B1
 msopmodeling eng  list -s 910B1
-msopmodeling eng  list -s 950
+msopmodeling eng  list -s 950PR_9579
 ```
 
 输出包含建模模式、SoC、架构族和按注册支持范围过滤的算子，以及供 JSON `op_name` 使用的别名。同一算子在 `theo`、`eng` 模式下的支持范围可能不同。`list` 不接受 `-i`、`-o`，不执行预测、不写输出文件，`-s` 必填。
@@ -289,6 +291,7 @@ CSV 成功行包含正常的预测字段，并附带 `source`。错误行也保�
 |------|------|
 | `op_name` | 模型返回的名字，如 `TheoFlashAttention`；不一定与输入的 `op_name` 相同 |
 | `latency` | 算子总预测时延，等于 `kernel_body_latency` 加 `kernel_launch_overhead` |
+| `cube_flops` | THEO逻辑图中Cube计算的语义浮点操作数；纯Vector算子为0 |
 | `kernel_body_latency` | kernel 主体预测时延，不含启动开销 |
 | `kernel_launch_overhead` | 模型估算的 kernel 启动开销 |
 | `component_latency` | 各计算和搬运流水的累计估时，详见下表 |
@@ -312,7 +315,7 @@ CSV 成功行包含正常的预测字段，并附带 `source`。错误行也保�
 | `MTE2_AIV` | AIV 侧输入搬运流水估时，例如 `GM → UB` 或 `L2 → UB` |
 | `MTE3` | AIV 侧结果写回流水估时；当前 `theo` 中包括 `UB → L2` 写回 |
 
-当前 `theo` Roofline 以 `max(CUBE, MTE2, FIXPIPE)` 估算 AIC 主体时延。AIV 默认取 `max(VEC, MTE2_AIV + MTE3)`；若配置允许两条搬运流水重叠，则将其中的搬运项改为 `max(MTE2_AIV, MTE3)`。整算子的主体时延取 AIC 和 AIV 两侧中较大的值，不是各流水或各明细的时延之和。
+THEO按`max(CUBE, MTE2, FIXPIPE)`估算AIC主体时延。AIV默认允许读写搬运重叠，主体时延取`max(VEC, MTE2_AIV, MTE3)`。读写搬运串行时，公式为`max(VEC, MTE2_AIV + MTE3)`。整算子的`kernel_body_latency`取AIC与AIV主体时延的较大值。与旧版相比，相同命令和输入的预测时延可能变化。THEO默认不计启动开销，此时`latency`等于`kernel_body_latency`。
 
 #### 计算明细与张量
 
@@ -375,3 +378,10 @@ CSV 成功行包含正常的预测字段，并附带 `source`。错误行也保�
 在输入 JSON 数组中添加多个对象即可，输出结果以 `<op_name>_<index>` 标识，例如 `Add_0`、`MatMul_0`，相同 `op_name` 的 `index` 依次递增。
 
 也可以使用 profiler `op_summary` 或 `kernel_details` CSV 批量执行 `theo` 预测，并指定 `-s`。每条数据行保留自己的 `<op_name>_<index>` 结果键，即使该行不支持或失败，也不影响其他行继续处理。
+
+## 8. PyTorch参考实现的生成与审核
+
+- 从AscendC源码开始，使用[参考实现生成skill](skills/ascendc-to-pytorch-reference/SKILL.md)恢复算子契约，生成PyTorch实现与代表输入，并记录数值验证状态。
+- 已有PyTorch参考实现时，使用[参考实现审核skill](skills/pytorch-reference-audit/SKILL.md)对照AscendC或Triton源码、导出图和THEO结果核对Cube、Vector和DMA。
+
+两个skill随源码仓库提供。
