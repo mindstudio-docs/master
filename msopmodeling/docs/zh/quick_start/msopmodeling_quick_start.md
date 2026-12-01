@@ -73,7 +73,7 @@ CSV 使用所选 SoC 的最大核数和模型默认属性，不从 `Block Num` �
 ## 5. 运行
 
 ```shell
-# 理论极限模式，结果写入默认目录 msopmodeling_output/
+# 理论极限模式，结果写入默认目录 msopmodeling_output_{time}/
 msopmodeling theo -i input.json -s 910B1
 
 # 工程可达模式，结果写入 result_dir/
@@ -93,7 +93,7 @@ msopmodeling theo -i kernel_details.csv -s 910B1 -o result_kernel_details
 | `theo` / `eng` | 是  | 建模模式；与 JSON 中 `backend_type` 冲突时会报错退出 |
 | `-i / --input` | 是  | 输入文件路径，按内容识别 JSON 数组或上述两种 CSV；CSV 仅支持 `theo` |
 | `-s / --soc-type` | 清单查询、CSV 预测时必填 | 芯片型号由 `ArchName` 定义，如 `910B1`、`950PR_9579`；JSON 预测时可省略，但每条输入必须提供 `accelerator` 配置路径 |
-| `-o / --output` | 否  | 输出目录，默认 `msopmodeling_output`；不存在时自动创建，已存在时直接复用 |
+| `-o / --output` | 否  | 输出目录，默认在当前工作目录下使用 `msopmodeling_output_{time}`，`time` 为本地时间 `YYYYMMDDHHMMSS`；不存在时自动创建，已存在时直接复用 |
 | `-v / --verbose` | 否  | 输出 DEBUG 级别详细日志 |
 
 ### 5.1 查看指定模式下的算子清单
@@ -117,11 +117,11 @@ result_dir/
 └── result.json          # 所有算子的预测结果
 ```
 
-`eng` 工程建模除 `result.json` 外，还为每个算子输出 `OP_x/` 交付件（trace、events、CSV、diagnostics 和优化建议）。
+`eng` 工程建模除 `result.json` 外，还为每个算子输出与结果键同名的交付件目录（例如 `Add_0/`），包含 `trace.json` 和性能 CSV。
 
-> 输出目录不存在时会自动创建；已存在时直接复用，不会清空其中已有文件，`result.json` 与 `eng` 的对应 `OP_x/` 内容会被覆盖更新。
+> 输出目录不存在时会自动创建；已存在时直接复用，仅覆盖本次生成的同名文件，不清理旧交付件。
 
-输出结果的键为 `<op_name>_<index>`，`index` 针对相同 `op_name` 独立从 0 开始递增。结果键中的 `op_name` 取自输入配置，结果 JSON 内的 `op_name` 是模型返回的算子名，两者可能不同。CSV 每条数据行按输入顺序参与对应 `op_name` 的编号（不含表头），不支持或无效的行也占用编号，不会跳过后重新编号。成功行保留正常的 `latency` 等预测字段，并附带 CSV 来源信息；不支持、无效或预测失败的行保留来源信息，并记录 `error` 和 `error_kind`，不能当作有效时延结果。
+输出结果的键为 `<op_name>_<index>`，`index` 针对相同 `op_name` 独立从 0 开始递增。成功结果的顶层 `op_name` 与结果键中的名称一致，保留输入名称的拼写和别名，例如 `MatMulV3` 对应 `MatMulV3_0`。CSV 每条数据行按输入顺序参与对应 `op_name` 的编号（不含表头），不支持或无效的行也占用编号，不会跳过后重新编号。成功行保留正常的 `latency` 等预测字段，并附带 CSV 来源信息；不支持、无效或预测失败的行保留来源信息，并记录 `error` 和 `error_kind`，不能当作有效时延结果。
 
 CSV 的单行错误不会中断后续行处理。处理结束后，终端按错误类别分组汇总；只要有失败或不支持的行，工具会先保存结果，再以退出码 `1` 结束。文件级错误（如文件无法读取、格式无法识别）则直接终止，不进入逐行容错流程。
 
@@ -130,7 +130,7 @@ CSV 的单行错误不会中断后续行处理。处理结束后，终端按错�
 ```json
 {
   "Add_0": {
-    "op_name": "TheoAdd",
+    "op_name": "Add",
     "latency": "15.630610860210579μs",
     "kernel_body_latency": "13.03061086021058μs",
     "kernel_launch_overhead": "2.6μs",

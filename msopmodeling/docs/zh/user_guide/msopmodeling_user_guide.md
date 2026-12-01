@@ -58,9 +58,9 @@ wheel 安装后显示构建时记录的提交 ID 和时间；可编辑安装显�
 
 以下第 4.1 至 4.3 节说明 JSON 输入；CSV 输入见第 4.4 节。
 
-**JSON 重复预测加速：** 同一次 JSON 批量预测中，完整建模配置相同的项只执行一次建模，后续项使用首次成功结果。缓存键包含建模模式、输入输出形状与精度、硬件目标与核数、布局、`input_dict` 及 `extra_param` 等全部配置。缓存键按对象字段名排序，字段排列顺序不同不影响命中；候选列表等数组的顺序保持不变。配置不得同时包含大小写归一化后重名的字段，例如同一对象中的 `ROW` 和 `row`。`theo` 每项使用独立的 `<op_name>_<index>` 结果键；`eng` 每项使用独立的 `OP_x` 交付件目录，目录中的无关文件不会被删除。失败不缓存，`eng` 交付件快照不完整或读取失败时不启用该项缓存；回放写入失败只记录当前项错误。缓存仅在当前批次内存中有效，不跨批次共享拟合状态，也不改变独立 API 调用的行为。
+**JSON 重复预测加速：** 同一次 JSON 批量预测中，完整建模配置相同的项只执行一次建模，后续项使用首次成功结果。缓存键包含建模模式、输入输出形状与精度、硬件目标与核数、布局、`input_dict` 及 `extra_param` 等全部配置。缓存键按对象字段名排序，字段排列顺序不同不影响命中；候选列表等数组的顺序保持不变。配置不得同时包含大小写归一化后重名的字段，例如同一对象中的 `ROW` 和 `row`。每项使用独立的 `<op_name>_<index>` 结果键，`eng` 的交付件目录与对应结果键同名。失败不缓存，`eng` 交付件快照不完整或读取失败时不启用该项缓存；回放写入失败只记录当前项错误。缓存仅在当前批次内存中有效，不跨批次共享拟合状态，也不改变独立 API 调用的行为。
 
-GEMM 等模型包含随机搜索，重复配置共享首次成功搜索结果；跳过重复搜索可能改变后续不同配置的随机搜索轨迹，因此不保证与未缓存时的逐项结果完全一致。`eng` 的 trace、events、diagnostics 和 `runtime_profile.json` 同样回放首次预测的内容，不重新执行仿真，其中耗时并非命中项重新计算的耗时。此优化不改变模型公式、搜索参数或仿真逻辑；缓存占用的内存随不同成功配置及其交付件总大小增长。
+GEMM 等模型包含随机搜索，重复配置共享首次成功搜索结果；跳过重复搜索可能改变后续不同配置的随机搜索轨迹，因此不保证与未缓存时的逐项结果完全一致。`eng` 的 `trace.json` 和性能 CSV 同样回放首次预测的内容，不重新执行仿真。此优化不改变模型公式、搜索参数或仿真逻辑；缓存占用的内存随不同成功配置及其交付件总大小增长。
 
 ### 4.1 公共字段说明
 
@@ -131,7 +131,7 @@ GEMM 等模型包含随机搜索，重复配置共享首次成功搜索结果；
 ]
 ```
 
-> `extra_param.tuning_candidates`：指定候选 tiling 参数组合，工具将从中挑选时延最优的方案。可提供多组候选，工具自动搜索最优。
+> 对上述 `eng MatMul` 的 shapes 输入，`extra_param.tuning_candidates` 可覆盖建模使用的 tiling 参数。当前只读取第一组，不逐组预测或择优；未指定的参数由 tiling 预测器补齐。可用参数因算子而异。
 
 ### 4.4 profiler CSV 输入
 
@@ -158,7 +158,7 @@ GEMM 等模型包含随机搜索，重复配置共享首次成功搜索结果；
 ## 5. 运行
 
 ```shell
-# 理论极限模式，针对 910B1 芯片，结果写入 msopmodeling_output/
+# 理论极限模式，针对 910B1 芯片，结果写入 msopmodeling_output_{time}/
 msopmodeling theo -i input_theo.json -s 910B1
 
 # 工程可达模式，结果写入 result_dir/
@@ -178,7 +178,7 @@ msopmodeling theo -i kernel_details.csv -s 910B1 -o result_kernel_details
 | `theo` / `eng` | 是  | 建模模式；与 JSON 中 `backend_type` 冲突时终止程序 |
 | `list` | 否  | 指定时查询算子清单；省略时执行性能预测 |
 | `-i / --input` | 预测时必填 | 输入文件路径，按内容识别 JSON 数组、`op_summary` CSV 或 `kernel_details` CSV，与文件名无关；CSV 仅支持 `theo`；`list` 不接受此参数 |
-| `-o / --output` | 否  | 输出目录，默认 `msopmodeling_output`；不存在时自动创建，已存在时直接复用 |
+| `-o / --output` | 否  | 输出目录，默认在当前工作目录下使用 `msopmodeling_output_{time}`，`time` 为本地时间 `YYYYMMDDHHMMSS`；不存在时自动创建，已存在时直接复用 |
 | `-s / --soc-type` | 清单查询、CSV 预测时必填 | 选择 `ArchName` 中的芯片型号，如 `910B1`、`950PR_9579`；JSON 预测时省略则要求每条输入提供 `accelerator` |
 | `-v / --verbose` | 否  | 输出 DEBUG 级别详细日志，便于排查问题 |
 
@@ -205,31 +205,33 @@ result_dir/
 └── result.json          # 所有算子的预测结果
 ```
 
-`eng` 工程建模除 `result.json` 外，还为每个算子输出 `OP_x/` 交付件：
+`eng` 工程建模除 `result.json` 外，还为每个算子输出与对应结果键同名的交付件目录。序号按同名算子独立从 0 递增，例如依次输入 Add、MatMul、Add，对应 `Add_0/`、`MatMul_0/`、`Add_1/`。
 
 ```text
 result_dir/
 ├── result.json          # 所有算子的预测结果
-├── OP_0/                # 第 1 个算子的交付件
+├── Add_0/
 │   ├── trace.json
-│   ├── events.json
 │   ├── OpBasicInfo.csv
-│   ├── PipeUtilization.csv
-│   ├── diagnostics.json
-│   ├── runtime_profile.json
-│   └── optimization_hints_OP_0.csv
-└── OP_1/
+│   └── PipeUtilization.csv
+└── MatMul_0/
     └── ...
 ```
 
-> 输出目录不存在时会自动创建；已存在时直接复用，不会清空其中已有文件，`result.json` 与 `eng` 的对应 `OP_x/` 内容会被覆盖更新。
+`OpBasicInfo.csv` 中的 `Current Freq` 为建模配置频率（MHz），不是硬件实测频率。
+
+`PipeUtilization.csv` 按 AIC 核或 AIV lane 汇总所有流水的仿真事件区间，重叠时间只计一次。`idle_time(us)` 是首个事件开始到最后一个事件结束之间的空闲时长；`utilization` 是忙碌区间并集时长除以 kernel 主体时延（不含启动开销），范围为 0 到 1。这两列与单流水的耗时和占比口径不同。
+
+主结果包含 `memory_traffic` 访存汇总，事件时序可在 `trace.json` 中查看。
+
+> 输出目录不存在时会自动创建；已存在时直接复用，仅覆盖本次生成的同名文件，不迁移或清理旧交付件。查看新版完整输出时可指定新目录。
 
 `result.json` 的结构如下（以 MatMul 工程模式为例）：
 
 ```json
 {
   "MatMul_0": {
-    "op_name": "EngMatmulL0",
+    "op_name": "MatMul",
     "latency": "8.56μs",
     "component_latency": {
       "CUBE": "6.64μs",
@@ -240,7 +242,6 @@ result_dir/
       "MTE2_AIV": "0.0μs",
       "MTE3": "0.0μs"
     },
-    "l2_hit_rate": 0.327,
     "cube_utilization_rate": 0.776,
     "vec_utilization_rate": 0.0,
     "memory_traffic": {
@@ -248,12 +249,7 @@ result_dir/
       "L1_2_L0A": 8388608,
       "L1_2_L0B": 16777216,
       "L0C_2_GM": 8388608
-    },
-    "compute_workload": {
-      "CUBE": 12288,
-      "VEC": 0
-    },
-    "tiling_info": {}
+    }
   }
 }
 ```
@@ -289,14 +285,14 @@ CSV 成功行包含正常的预测字段，并附带 `source`。错误行也保�
 
 | 字段 | 含义 |
 |------|------|
-| `op_name` | 模型返回的名字，如 `TheoFlashAttention`；不一定与输入的 `op_name` 相同 |
+| `op_name` | 校验通过的输入算子名，保留原拼写和别名；工程交付件使用同名，不输出模型实现名 |
 | `latency` | 算子总预测时延，等于 `kernel_body_latency` 加 `kernel_launch_overhead` |
 | `cube_flops` | THEO逻辑图中Cube计算的语义浮点操作数；纯Vector算子为0 |
 | `kernel_body_latency` | kernel 主体预测时延，不含启动开销 |
 | `kernel_launch_overhead` | 模型估算的 kernel 启动开销 |
 | `component_latency` | 各计算和搬运流水的累计估时，详见下表 |
-| `cube_utilization_rate` | `component_latency.CUBE / latency`，用数值表示的估算占比，不是硬件实测利用率 |
-| `vec_utilization_rate` | `component_latency.VEC / latency`，用数值表示的估算占比，不是硬件实测利用率 |
+| `cube_utilization_rate` | `eng`：各 AIC 核的 Cube 流水忙碌时间之和 ÷（配置的 AIC 核数 × kernel 主体时延）；`theo`：`component_latency.CUBE / latency` |
+| `vec_utilization_rate` | `eng`：各 AIV lane 的 Vector 流水忙碌时间之和 ÷（配置的 AIV lane 数 × kernel 主体时延）；`theo`：`component_latency.VEC / latency` |
 | `memory_traffic` | 按存储路径汇总的搬运字节数，键采用 `<源存储>_2_<目标存储>`，例如 `"L2_2_UB": 4194304` |
 | `op_type` | 整个算子的核类型：`AIC` 为 Cube，`AIV` 为 Vector，`MIX` 表示两者都有。无法判定时省略；有顶层签名时位于 `inputs` 前 |
 | `inputs`、`outputs` | 公开签名的输入、输出张量列表，目前由 Add、MatMul 和 FlashAttention 提供 |
@@ -353,21 +349,17 @@ THEO按`max(CUBE, MTE2, FIXPIPE)`估算AIC主体时延。AIV默认允许读写�
 
 `theo` 不展示 GEMM 的 `GM → L2` 路径，但已配置的路径仍参与建模。GEMM 的 `L2 → L1` 明细展示该段的独立估时，不等同于汇总的 `component_latency.MTE2`。
 
-### 6.3 eng 专属结果字段
+### 6.3 eng 结果
 
-`eng` 同样输出顶层时延、流水、利用率和访存汇总字段，但不输出 `theoretical_analysis`。工程模型额外返回以下字段：
+`eng` 输出顶层时延、流水、利用率和访存汇总，不输出 `theoretical_analysis`。
 
-| 字段 | 含义 |
-|------|------|
-| `l2_hit_rate` | 模型估计的 L2 缓存命中率 |
-| `compute_workload.CUBE`、`compute_workload.VEC` | 模型记录的 Cube、Vector 计算工作量，以周期计 |
-| `tiling_info` | 工程模型的 tiling、调度和诊断信息；子字段由所用模型决定。例如 `event_summary.op_durations` 中的时延同样用带 `μs` 的字符串表示 |
+`result.json` 不输出 `l2_hit_rate`，因为当前未统计 L2 缓存命中率。
 
 **性能瓶颈快速判断：**
 
 - `MTE2 > CUBE`：访存受限（带宽瓶颈），考虑提高 L2 命中率或减少搬运量
 - `CUBE > MTE2`：计算受限（算力瓶颈），`cube_utilization_rate` 越高越好
-- `cube_utilization_rate < 0.7`：tiling 参数可能不优，可增加 `tuning_candidates` 数量重新搜索
+- `cube_utilization_rate < 0.7`：tiling 参数可能不优；可分别运行不同的 tiling 配置并比较预测时延
 
 ---
 
