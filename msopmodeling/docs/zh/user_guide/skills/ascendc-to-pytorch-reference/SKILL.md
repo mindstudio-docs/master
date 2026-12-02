@@ -363,7 +363,7 @@ Index、Page Table、Sparse Mask、Route、Scale 等耦合输入必须使用自�
 交付可调用的PyTorch参考实现和可复现的输入。先与可信实现对照数值，再将同一组输入送入THEO。动态索引和长度等影响工作量时，保留实际输入值。示例中的`model_fn`为参考实现，`sample_inputs`按其位置参数顺序排列：
 
 ```python
-from msopmodeling._internal.core.frontend.adaptor.pytorch import pt_to_roofline
+from msopmodeling import pt_to_roofline
 
 result = pt_to_roofline(model_fn, sample_inputs)
 print(result.kernel_body_latency, result.kernel_launch_overhead)

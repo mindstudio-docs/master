@@ -4,7 +4,7 @@
 <h2>昇腾 AI 算子性能建模工具</h2>
 
  [![Powered by TileSim](https://img.shields.io/badge/Powered%20by-TileSim-blue)](./README.md)
- [![Ascend](https://img.shields.io/badge/Community-MindStudio-blue.svg)](https://www.hiascend.com/developer/software/mindstudio) 
+ [![Ascend](https://img.shields.io/badge/Community-MindStudio-blue.svg)](https://www.hiascend.com/developer/software/mindstudio)
  [![License](https://badgen.net/badge/License/MulanPSL-2.0/blue)](./LICENSE)
 
 </div>
@@ -46,20 +46,22 @@ MindStudio-Ops-Modeling（msOpModeling）算子性能建模工具，基于 **Til
 
 工具的详细使用方法，请参见 [《msOpModeling 使用指南》](docs/zh/user_guide/msopmodeling_user_guide.md)。
 
+通过 Python 函数预测自定义 PyTorch 算子的理论极限时延，请参见 [《PyTorch 算子理论极限预测》](docs/zh/user_guide/pytorch_roofline.md)。
+
 ## 🧑‍💻 开发指南
 
 介绍代码架构、开发环境、新算子接入与 API 参考，请参见 [《msOpModeling 开发指南》](docs/zh/development_guide/develop_guide.md)。
 
 ## 🛠️ 贡献指南
 
-欢迎参与项目贡献，请参见 [《贡献指南》](./docs/zh/contributing/contributing_guide.md)。  
+欢迎参与项目贡献，请参见 [《贡献指南》](./docs/zh/contributing/contributing_guide.md)。
 
 ## ⚖️ 相关说明
 
-🔹 [《版本说明》](./docs/zh/release_notes/release_notes.md)  
-🔹 [《许可证声明》](./docs/zh/legal/license_notice.md)  
-🔹 [《安全声明》](./docs/zh/legal/security_statement.md)  
-🔹 [《免责声明》](./docs/zh/legal/disclaimer.md)  
+🔹 [《版本说明》](./docs/zh/release_notes/release_notes.md)<br>
+🔹 [《许可证声明》](./docs/zh/legal/license_notice.md)<br>
+🔹 [《安全声明》](./docs/zh/legal/security_statement.md)<br>
+🔹 [《免责声明》](./docs/zh/legal/disclaimer.md)
 
 ## 🤝 建议与交流
 

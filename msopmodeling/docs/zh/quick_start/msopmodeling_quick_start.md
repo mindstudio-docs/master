@@ -42,7 +42,6 @@ msopmodeling -V
 [
   {
     "op_name": "Add",
-    "backend_type": "theo",
     "input_shapes": [[2048, 2048], [2048, 2048]],
     "output_shapes": [[2048, 2048]],
     "input_precision": ["FLOAT16", "FLOAT16"],
@@ -56,7 +55,6 @@ msopmodeling -V
 | 字段 | 类型 | 必填 | 说明 |
 |------|------|----|------|
 | `op_name` | string | 是 | 算子名称，如 `"MatMul"`、`"Add"` |
-| `backend_type` | string | 否 | 建模模式：`"theo"` 或 `"eng"`；省略时由命令行模式注入，若填写则必须与命令行模式一致 |
 | `input_shapes` | list[list[int]] | 是 | 各输入 Tensor 的形状，如 `[[2048, 512], [512, 1024]]` |
 | `output_shapes` | list[list[int]] | 是 | 各输出 Tensor 的形状 |
 | `input_precision` | list[string] | 是 | 各输入 Tensor 的数据类型，如 `["FLOAT16", "FLOAT16"]` |
@@ -90,7 +88,7 @@ msopmodeling theo -i kernel_details.csv -s 910B1 -o result_kernel_details
 
 | 参数 | 必填 | 说明 |
 |------|----|------|
-| `theo` / `eng` | 是  | 建模模式；与 JSON 中 `backend_type` 冲突时会报错退出 |
+| `theo` / `eng` | 是  | 指定整个批次的建模模式 |
 | `-i / --input` | 是  | 输入文件路径，按内容识别 JSON 数组或上述两种 CSV；CSV 仅支持 `theo` |
 | `-s / --soc-type` | 清单查询、CSV 预测时必填 | 芯片型号由 `ArchName` 定义，如 `910B1`、`950PR_9579`；JSON 预测时可省略，但每条输入必须提供 `accelerator` 配置路径 |
 | `-o / --output` | 否  | 输出目录，默认在当前工作目录下使用 `msopmodeling_output_{time}`，`time` 为本地时间 `YYYYMMDDHHMMSS`；不存在时自动创建，已存在时直接复用 |

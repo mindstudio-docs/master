@@ -20,10 +20,10 @@ description: 使用msOpModeling THEO按Cube、Vector和DMA审查并修正PyTorch
 
 ## msOpModeling入口与复现配置
 
-安装与目标提交一致的msOpModeling及运行参考实现所需的PyTorch。使用`msopmodeling._internal.core.frontend.adaptor.pytorch.pt_to_roofline(model_fn, sample_inputs)`评估已有参考实现。记录ms提交或包版本、实际SoC、case、输入及实际使用的评估配置。注册算子的JSON CLI走DSL；审核自定义PyTorch实现时使用Python入口。
+安装与目标提交一致的msOpModeling及运行参考实现所需的PyTorch。使用`msopmodeling.pt_to_roofline(model_fn, sample_inputs)`评估已有参考实现。记录ms提交或包版本、实际SoC、case、输入及实际使用的评估配置。注册算子的JSON CLI走DSL。审核自定义PyTorch实现时使用Python入口，调用示例见[PyTorch 算子理论极限预测](../../pytorch_roofline.md)。
 
-- 首次核对映射覆盖时使用`pytorch.strict_mapping: true`。记录未支持的op及其影响。循环模型同时查看`result.frontend_report`中的压缩信息。
-- 审核GEMM时记录tiling模式和显式分块。需要同时核对时延与Cube工作量时使用`metrics.mode: latency_and_cube_flops`，读取`result.cube_flops`。
+- 首次核对映射覆盖时保留默认严格映射（`TheoFrontendConfig(strict=True)`）。记录未支持的op及其影响。循环模型同时查看`result.frontend_report`中的压缩信息。
+- 审核GEMM时记录tiling模式和显式分块。需要同时核对时延与Cube工作量时读取`result.cube_flops`。
 - 默认THEO结果不含launch。核对kernel本体取`result.kernel_body_latency`，另记`result.kernel_launch_overhead`。开启launch时，`result.latency`包含两项。
 
 ## 开始审查

@@ -6,7 +6,7 @@
 
 **msOpModeling** 是昇腾 NPU 算子性能建模工具，无需真实硬件即可预测算子时延。支持两种建模模式：
 
-| 模式 | `backend_type` 值 | 适用场景 | 说明 |
+| 模式 | CLI 参数 | 适用场景 | 说明 |
 |------|-------------------|----------|------|
 | 理论极限 | `theo` | 快速评估算子计算/访存上限 | 基于 Roofline 模型，忽略流水/同步开销，给出性能理论上限 |
 | 工程可达 | `eng` | 贴近真实上板性能的精细预测 | Tile 级仿真，考虑 tiling、流水线排布、缓存命中，预测最优 tiling 下的真实时延 |
@@ -67,12 +67,13 @@ GEMM 等模型包含随机搜索，重复配置共享首次成功搜索结果；
 | 字段 | 类型 | 必填 | 说明 |
 |------|------|------|------|
 | `op_name` | string | 是 | 算子名称，如 `"MatMul"`、`"Add"` |
-| `backend_type` | string | 否 | 建模模式：`"theo"` 或 `"eng"`；省略时由命令行模式注入，填写时必须与命令行模式一致 |
 | `input_shapes` | list[list[int]] | 是* | 各输入 Tensor 的形状，如 `[[2048, 512], [512, 1024]]` |
 | `output_shapes` | list[list[int]] | 是* | 各输出 Tensor 的形状 |
 | `input_precision` | list[string] | 是 | 各输入 Tensor 的数据类型，如 `["FLOAT16", "FLOAT16"]` |
 | `output_precision` | list[string] | 是 | 各输出 Tensor 的数据类型 |
-| `core_num` | int | 否 | 使用的计算核数，默认取芯片最大核数 |
+| `core_num` | int | 否 | 按算子使用的核类型指定核数，默认取芯片对应规格 |
+
+核数必须为正整数。超过芯片对应规格时，工具在 stderr 告警并按芯片上限计算；仅有告警不会导致退出失败。使用 shape/precision 字段时，输入与输出分别检查，每个张量必须有一项对应的精度。
 
 **支持的数据类型：** `FLOAT`、`FLOAT16`、`BF16`、`INT8`、`INT32`、`INT64`
 
@@ -87,7 +88,7 @@ GEMM 等模型包含随机搜索，重复配置共享首次成功搜索结果；
 
 `910C` 是 `910B1` 的命令行别名。新增内置 SoC 时，需要同时更新 `src/msopmodeling/_internal/core/arch/names.py` 中的 `ArchName` 和对应硬件配置；仅增加配置文件不会自动成为命令行可选型号。
 
-`-s` 选择用于预测的硬件配置，包括带宽、算力和核数等参数，并覆盖输入 JSON 中各算子的 `accelerator`。JSON 性能预测时可以省略 `-s`，但此时每条算子配置必须提供 `accelerator` 配置路径；CSV 预测必须指定 `-s`。硬件配置存在不代表所有算子都可用：工具还会根据配置中的 `arch_family` 和算子注册的支持范围校验。JSON 中不支持的算子会在输入转换和算子实例化之前报错；CSV 中则记录该行错误并继续处理后续行。可先使用第 5.1 节的命令查询清单。
+`-s` 选择用于预测的硬件配置，包括带宽、算力和核数等参数，并覆盖输入 JSON 中各算子的 `accelerator`。JSON 性能预测时可以省略 `-s`，但此时各项需提供 `accelerator` 硬件配置；CSV 预测必须指定 `-s`。工具按硬件配置的 `arch_family` 和当前建模模式检查算子支持范围，不支持的项记录错误，后续项继续执行。可先使用第 5.1 节的命令查询清单。
 
 
 ### 4.2 示例一：理论极限模式（Add 算子）
@@ -98,7 +99,6 @@ GEMM 等模型包含随机搜索，重复配置共享首次成功搜索结果；
 [
   {
     "op_name": "Add",
-    "backend_type": "theo",
     "input_shapes": [[2048, 2048], [2048, 2048]],
     "output_shapes": [[2048, 2048]],
     "input_precision": ["FLOAT16", "FLOAT16"],
@@ -116,12 +116,11 @@ GEMM 等模型包含随机搜索，重复配置共享首次成功搜索结果；
 [
   {
     "op_name": "MatMul",
-    "backend_type": "eng",
     "input_shapes": [[2048, 512], [512, 1024]],
     "output_shapes": [[2048, 1024]],
     "input_precision": ["FLOAT16", "FLOAT16"],
     "output_precision": ["FLOAT32"],
-    "aic_core_num": 24,
+    "core_num": 24,
     "extra_param": {
       "tuning_candidates": [
         {"tm": 128, "tn": 256, "tk1": 256, "tk0": 64}
@@ -131,7 +130,14 @@ GEMM 等模型包含随机搜索，重复配置共享首次成功搜索结果；
 ]
 ```
 
-> 对上述 `eng MatMul` 的 shapes 输入，`extra_param.tuning_candidates` 可覆盖建模使用的 tiling 参数。当前只读取第一组，不逐组预测或择优；未指定的参数由 tiling 预测器补齐。可用参数因算子而异。
+> `extra_param.tuning_candidates` 仅用于支持显式 tiling 的工程模型。省略时使用模型默认策略；显式提供时必须是非空数组，每项是非空对象，字段名不区分大小写，同一项内不得重复。工具校验所有候选，并仅使用首个候选预测，不自动寻优。非法字段、取值或受限组合只让该算子失败，错误类型为 `InvalidTiling`；可用 `-v` 查看候选校验过程。
+
+| 工程模型 | 支持的候选字段 |
+| --- | --- |
+| MatMul（A2/A3） | `tm`、`tn`、`tk1`、`tk0`；校验 K 分块关系和有效分块的芯片缓存容量 |
+| CausalConv1d（A2/A3，`Conv2D`） | `tb`、`tl` |
+| FlashAttentionAscendC（A2/A3） | `block_m`、`kv_tile`、`pipe_cap`、`bmm2_base_k` |
+| SparseFlashAttention（A5） | `layout_query`、`layout_kv`、`valid_sparse_count`、`sparse_mode`、`sparse_block_size`、`return_softmax_lse`、`attention_mode`、`flash_decode`、`pipe_cap`、`scale_value`；使用 shape/precision 输入时可传候选，使用 `input_dict` 时直接传对应属性。不支持非零稀疏列表起始偏移 |
 
 ### 4.4 profiler CSV 输入
 
@@ -175,14 +181,14 @@ msopmodeling theo -i kernel_details.csv -s 910B1 -o result_kernel_details
 
 | 参数 | 必填 | 说明 |
 |------|----|------|
-| `theo` / `eng` | 是  | 建模模式；与 JSON 中 `backend_type` 冲突时终止程序 |
+| `theo` / `eng` | 是  | 指定整个批次的建模模式 |
 | `list` | 否  | 指定时查询算子清单；省略时执行性能预测 |
 | `-i / --input` | 预测时必填 | 输入文件路径，按内容识别 JSON 数组、`op_summary` CSV 或 `kernel_details` CSV，与文件名无关；CSV 仅支持 `theo`；`list` 不接受此参数 |
 | `-o / --output` | 否  | 输出目录，默认在当前工作目录下使用 `msopmodeling_output_{time}`，`time` 为本地时间 `YYYYMMDDHHMMSS`；不存在时自动创建，已存在时直接复用 |
 | `-s / --soc-type` | 清单查询、CSV 预测时必填 | 选择 `ArchName` 中的芯片型号，如 `910B1`、`950PR_9579`；JSON 预测时省略则要求每条输入提供 `accelerator` |
-| `-v / --verbose` | 否  | 输出 DEBUG 级别详细日志，便于排查问题 |
+| `-v / --verbose` | 否  | 将 stderr 日志级别从默认 INFO 调为 DEBUG；日志格式为 `YYYY-MM-DD HH:MM:SS [级别] 消息`，`list` 和版本信息仍写 stdout |
 
-THEO正式支持的前端输入为PyTorch参考实现和样例输入张量。THEO的Tile DSL和Triton TTIR输入已弃用。
+THEO 支持通过 Python 接口直接评估 PyTorch 参考实现。传入算子函数和样例张量即可预测理论极限时延，详见 [PyTorch 算子理论极限预测](pytorch_roofline.md)。THEO 的 Tile DSL 和 Triton TTIR 输入已弃用。
 
 ### 5.1 查看算子清单
 
@@ -258,7 +264,7 @@ result_dir/
 
 ### 6.1 CSV 结果与错误处理
 
-CSV 成功行包含正常的预测字段，并附带 `source`。错误行也保留 `source`，但不提供有效的预测时延。JSON 输入的预测失败记录不含 CSV 专属的 `source` 和 `error_kind`。
+JSON 和 CSV 失败项均保留 `error`（可读原因）和 `error_type`（机器可读分类），不含预测时延或异常栈。CSV 的成功和失败行另有 `source`，失败行还有用于汇总的 `error_kind`。
 
 | 字段 | 说明 |
 |------|------|
@@ -271,11 +277,11 @@ CSV 成功行包含正常的预测字段，并附带 `source`。错误行也保�
 | `source.stream_id` | CSV 的 `Stream ID`，以字符串保留；未提供时为空字符串 |
 | `error` | 不支持、输入无效或预测失败的具体原因 |
 | `error_kind` | CSV 错误类别：`unsupported`（不支持）、`invalid_input`（输入无效）、`prediction_failed`（预测失败） |
-| `error_stack` | 预测器捕获异常时可能返回的堆栈文本，并非所有失败记录都有 |
+| `error_type` | 错误类型，例如 `InvalidConfig`、`InvalidHardware`、`InvalidShape`、`InvalidPrecision`、`UnsupportedOperator` 或 `ModelConstraint` |
 
 不支持的算子、无效形状、缺少必需属性和预测失败等行级问题均不会中断后续行。所有行处理结束后，终端按错误类别分组汇总错误，便于集中排查；成功结果和错误记录都会写入 `result.json`。
 
-只要存在失败或不支持的行，工具就会在保存结果后以退出码 `1` 结束。因此，非零退出码不一定表示没有结果，应结合 `result.json` 和终端汇总检查。文件无法读取、输入格式无法识别等文件级错误会直接终止，不适用逐行继续处理的规则。
+JSON 或 CSV 存在单项失败时，工具先保存成功与失败记录，再返回 `1`。文件无法读取、输入格式无法识别或全局 `-s` 的值不受支持等批次级错误也返回 `1`。未知选项、缺少选项值等命令行语法错误仍返回 `2`。芯片选择、输出目录和批次汇总等运行信息以 INFO 写入 stderr。`warnings` 按建模工具实际发出的 WARNING 条数计算（同一算子的 AIC、AIV 均超限计两条）。输入校验和 tiling 校验错误不打印栈。对带底层异常的预测失败及未预期的内部错误，只有 `-v` 才在 stderr 输出调试栈。
 
 ### 6.2 theo 结果字段
 
@@ -359,7 +365,7 @@ THEO按`max(CUBE, MTE2, FIXPIPE)`估算AIC主体时延。AIV默认允许读写�
 
 - `MTE2 > CUBE`：访存受限（带宽瓶颈），考虑提高 L2 命中率或减少搬运量
 - `CUBE > MTE2`：计算受限（算力瓶颈），`cube_utilization_rate` 越高越好
-- `cube_utilization_rate < 0.7`：tiling 参数可能不优；可分别运行不同的 tiling 配置并比较预测时延
+- `cube_utilization_rate < 0.7`：tiling 参数可能不优。可逐次更换首个候选，比较各方案的预测结果。
 
 ---
 
