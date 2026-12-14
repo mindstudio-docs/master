@@ -2,7 +2,7 @@
 
 在万卡及以上的分布式训练集群中，基于全量 Profiling 排查慢节点和慢链路，定位耗时长，存储开销大。
 
-msMonitor 支持在生产训练中持续监控作业。单个 Rank 每个 Step 向中心上报的指标数据通常小于 100 KB。通过这些轻量指标，可以快速找出快慢卡，比较不同通信域中被计算掩盖的通信时间占比，并查看计算、通信算子的耗时分布及核密度估计（KDE）分簇统计。需要核对具体执行过程时，可查看对应 Rank 的本地 Trace。
+msMonitor 支持在生产训练中持续监控作业。训练节点按 Rank 和 Step 汇总事件，向中心上报指标。通过这些指标，可以快速找出快慢卡，比较不同通信域中被计算掩盖的通信时间占比，并查看计算、通信算子的耗时分布及核密度估计（KDE）分簇统计。需要核对具体执行过程时，可查看对应 Rank 的本地 Trace。
 
 ## 1. 整体架构
 
@@ -23,6 +23,14 @@ msMonitor 支持在生产训练中持续监控作业。单个 Rank 每个 Step �
 ## 2. 监控内容说明
 
 msMonitor 提供指标看板（Metric）和事件时间线（Trace）。通过 Metric 可以从整个作业中找出耗时异常的 Step 和 Rank，再通过 Trace 查看对应 Rank 在该 Step 内的执行过程。两者默认同时启用，也可在启动时使用 `--monitor-target metric` 或 `--monitor-target trace` 单独启用其中一项。
+
+> [!IMPORTANT]
+>
+> **逐步指标和 Trace 均依赖完整的 MSTX Step 区间。** 使用 PyTorch 原生优化器或其派生类时，训练前设置 `MSMONITOR_USE_DAEMON=1`，`torch_npu` 即可在 `optimizer.step()` 执行后自动标记 Step 边界。此时无需手动添加 Step 打点或调用 `torch_npu.profiler.dynamic_profile.step()`。
+>
+> 从检查点恢复训练时，步号设置及回滚注意事项见[断点续训](msmonitor_output.md#断点续训)。
+>
+> 自定义打点示例、分层指标及时间线泳道说明见[集群作业级监控交付件说明](msmonitor_output.md)。
 
 ### 2.1 指标看板（Metric）
 
@@ -46,6 +54,8 @@ Grafana 提供 L1～L3 三级监控看板。选择训练作业和时间范围后
 
 选择框架通信域（如 `dp`）和成员 Rank 范围，对比各组的 MSTX 打点耗时和计算、通信的重叠时间。排查慢 Step 时，在“Overlap Analysis”中选中该步，按 `Free` 或 `Communication(Not Overlapped)` 降序排列，找出空闲时间或未重叠通信时间最长的 Rank。
 
+自定义打点的 `mean` 按调用次数加权，`max` 和 `min` 比较各 Rank 的单次平均耗时。Host 和 Device 的单次调用耗时可在时间线中分别查看。通算掩盖的 `mean` 按有效 Rank 等权平均。聚合规则见[L2 打点与通算掩盖监控](msmonitor_output.md#32-l2打点与通算掩盖监控)。
+
 ![图 3　L2 打点与通算掩盖看板](../figures/msmonitor_grafana_l2_overlap.png)
 
 <p align="center"><em>图 3　L2 打点与通算掩盖看板</em></p>
@@ -53,6 +63,8 @@ Grafana 提供 L1～L3 三级监控看板。选择训练作业和时间范围后
 #### L3：并行域与算子监控
 
 在算子趋势中找出耗时上升的计算或通信算子，再在“域内 Rank 算子耗时对比”中固定该 Step 和通信域，比较各 Rank 的算子累计耗时。选择可疑的 Rank 和算子类型，在 KDE 分布中查看各耗时簇的调用次数和 P50、P99。
+
+KDE 在单个 Rank 的单个 Step 内分组计算。每组有效样本少于 12 个时不切分，跨步同编号的簇也不一定对应同一执行位置。分簇规则及 Qwen3-1.7B 训练中 MatMulV2 的实测结果见[L3 并行域与算子监控](msmonitor_output.md#33-l3并行域与算子监控)。
 
 ![图 4　L3 并行域与算子看板](../figures/msmonitor_grafana_l3_operators.png)
 
@@ -65,10 +77,12 @@ Grafana 提供 L1～L3 三级监控看板。选择训练作业和时间范围后
 在采集节点的 `--output-dir` 下按作业查找 Trace。以下示例为作业 `job-1` 的 rank 0、step 1–5。
 
 ```text
-<output-dir>/trace/job-1/step_1_5/rank_0/trace.json
+<output-dir>/job-1/trace/step_1_5/rank_0/trace.json
 ```
 
-MindStudio DB 按单步导出，沿用相同的 rank 子目录，例如 `trace/job-1/step_1/rank_0/rank_0_trace.db`。
+设置 `--trace-steps-per-file 1` 后，每步单独保存为 `trace.json`，格式仍为 Chrome Trace JSON。已有 [MindStudio DB](msmonitor_output.md#43-mindstudio-db) 文件时，请用 **MindStudio Insight** 打开。
+
+各泳道的含义见[时间线泳道说明](msmonitor_output.md#42-时间线泳道说明)。
 
 ![图 5　MindStudio Insight 中多个 Rank 的 Step 1–5 时间线](../figures/msmonitor_insight_trace.png)
 
@@ -82,7 +96,7 @@ MindStudio DB 按单步导出，沿用相同的 rank 子目录，例如 `trace/j
 
 ### 2. 安装 msMonitor
 
-在用户实际运行训练的 Python 环境中，按[安装指南](../install_guide/msmonitor_install_guide.md)安装与 Python 版本和系统架构匹配的 `mindstudio_monitor` wheel。监控进程和训练进程分开部署时，监控进程所在环境也需要安装该 wheel。逐 step 指标和 Trace 依赖 MSTX step 打点，作业已有的打点可以直接复用。
+在用户实际运行训练的 Python 环境中，按[安装指南](../install_guide/msmonitor_install_guide.md)安装与 Python 版本和系统架构匹配的 `mindstudio_monitor` wheel。监控进程和训练进程分开部署时，监控进程所在环境也需要安装该 wheel。训练脚本中的打点要求见[Step 识别与自定义打点](msmonitor_output.md#2-step-识别与自定义打点)。
 
 ### 3. 启动监控和训练
 
@@ -90,7 +104,7 @@ MindStudio DB 按单步导出，沿用相同的 rank 子目录，例如 `trace/j
 
 ```bash
 TENANT_ID=10  # 替换为中心分配的租户编号
-msmonitor start --output-dir /data/msmonitor/job-1 --job-id job-1 \
+msmonitor start --output-dir /data/msmonitor --job-id job-1 \
     --remote-write-url "https://monitor.example.com/insert/$TENANT_ID/prometheus/api/v1/write" \
     --token-file /run/secrets/msmonitor-write-token
 ```
@@ -160,7 +174,7 @@ msmonitor [OPTIONS] [SUBCOMMAND_ARGS]
 
 | 参数名 | 可选/必选 | 说明 |
 | --- | --- | --- |
-| `--output-dir` | 必选 | 采集结果目录，自动解析为绝对路径，同时作为 processor 的输入目录；后续 `collect start` 复用该值。 |
+| `--output-dir` | 必选 | 采集结果根目录。每个作业的数据保存在独立的 `<output-dir>/<job-id>/` 子目录下。 |
 | `--job-id` | 必选 | 作业名称，对应看板中的 `job_name`。 |
 | `--monitor-target` | 可选 | 默认 `trace,metric`。<br/>• trace：导出本地 trace 文件，详见[输出结果文件说明](#输出结果文件说明)。<br/>• metric：通过 Remote Write 上报。独占部署只需填写中心地址到 `--remote-write-url`。鉴权部署还需提供显式 Token 或挂载共享接入目录。 |
 | `--remote-write-url` | 含 `metric` 时必选，仅采集 `trace` 时可省略 | 直接连接中心，忽略代理设置。独占部署填 HTTP(S) 地址（如 `https://[2001:db8::1]:8443`），共享接入填 HTTPS 地址，显式鉴权填含租户路径的完整 HTTPS 写入 URL。 |
@@ -187,10 +201,10 @@ msmonitor start --output-dir /path/to/output --job-id job-1 \
 ### 下发采集配置
 
 ```bash
-# 按默认采集类型（Marker、Communication、Kernel）采集
+# 默认采集 Marker、Communication 和 Kernel，每份 JSONL 最多 100,000 行，保留 10 份
 msmonitor collect start
 
-# 采集 Kernel 类数据，单文件最多5000行，保留5份
+# 自定义采集示例：每份 JSONL 最多 5,000 行，保留 5 份
 msmonitor collect start --mspti-activity-kind Kernel \
     --json-rotate-log-lines 5000 --json-rotate-log-files 5
 ```
@@ -200,8 +214,8 @@ msmonitor collect start --mspti-activity-kind Kernel \
 | 参数名 | 可选/必选 | 说明 |
 | --- | --- | --- |
 | `--mspti-activity-kind` | 可选 | 采集数据类型，多个值以逗号分隔，区分大小写。默认采集 `Marker,Communication,Kernel`；`Marker` 用于识别训练 Step，始终下发，未指定时自动补充。<br>可选值：Marker、Kernel、Communication、API、AclAPI、NodeAPI、RuntimeAPI。 |
-| `--json-rotate-log-lines` | 可选 | 单个JSONL文件的最大行数，取值范围[100, 500000]，默认值10000。<br>优先级：本参数 > 环境变量 `MSMONITOR_JSONL_ROTATE_LOG_LINES` > 默认值。 |
-| `--json-rotate-log-files` | 可选 | 保留的JSONL文件份数，取值为-1或大于等于2，-1表示不清理，默认值-1。<br>优先级：本参数 > 环境变量 `MSMONITOR_JSONL_ROTATE_LOG_FILES` > 默认值。 |
+| `--json-rotate-log-lines` | 可选 | 每份 JSONL 的最大行数，默认 100,000，取值范围为 100～500,000。 |
+| `--json-rotate-log-files` | 可选 | 每个训练进程默认保留最近 10 份 JSONL（含正在写入的文件），超出后自动删除最早的文件。可设为大于等于 2 的整数，设为 `-1` 则保留全部文件。 |
 
 > [!NOTE]
 >
@@ -226,25 +240,26 @@ msmonitor stop
 
 ### 输出结果文件说明
 
-`collect start` 下发的配置生效后，训练进程开始采集并落盘。在用户设置的 `--output-dir` 下，即可找到采集到的性能数据文件：
+`collect start` 下发的配置生效后，训练进程开始采集并落盘。不同作业可以共用一个输出根目录。重复使用同一个 `--job-id` 会复用该作业的目录，如需分开保存，请使用新的作业名或输出根目录。
 
-- JSONL 格式：每行数据包含一条采集到的性能数据，方便用户后续分析；单个文件的最大行数与保留份数由 `--json-rotate-log-lines`、`--json-rotate-log-files` 控制。
+每行 JSONL 记录一条性能数据。作业名中的特殊字符会转义为安全的目录名，例如 `team/train` 对应 `team%2Ftrain`。超长目录名使用摘要，看板仍显示原始作业名。
 
 启用 Trace 时，目录示例如下。每个 rank 通过 MSTX 的 `default` 域中名为 `step N` 的区间识别 step，`N` 为数字。Host 和 Device 事件按各自的打点区间归集。step 耗时优先使用 Device 区间，只有 Host 打点时使用 Host 区间。
 
 ```text
-<output-dir>/
-├── msmonitor_<pid>_<timestamp>_<rank>.jsonl
-└── trace/<job_id>/step_1_5/rank_<rank>/trace.json
+<output-dir>/<job-id>/
+├── jsonl/msmonitor_<pid>_<timestamp>_<rank>.jsonl
+├── trace/step_1_5/rank_<rank>/trace.json
+└── log/
 ```
 
 ### 日志说明
 
-collector 与 processor 各自输出一份日志，默认写入 `<output-dir>/log`。每次启动新建一个文件，每类日志只保留最近 5 份，避免无限堆积：
+collector 与 processor 各自输出一份日志，默认写入 `<output-dir>/<job-id>/log`。每次启动新建一个文件，每类日志只保留最近 5 份，避免无限堆积：
 
 ```text
-<output-dir>/log/msmonitor_collector.<host>.<user>.log.<timestamp>
-<output-dir>/log/msmonitor_processor.<host>.<user>.log.<timestamp>
+<output-dir>/<job-id>/log/msmonitor_collector.<host>.<user>.log.<timestamp>
+<output-dir>/<job-id>/log/msmonitor_processor.<host>.<user>.log.<timestamp>
 ```
 
 需要实时查看这两份日志时，在[启动服务](#启动服务)时加上 `--follow` 参数。
