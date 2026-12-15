@@ -24,7 +24,7 @@ description: 使用msOpModeling THEO按Cube、Vector和DMA审查并修正PyTorch
 
 - 首次核对映射覆盖时保留默认严格映射（`TheoFrontendConfig(strict=True)`）。记录未支持的op及其影响。循环模型同时查看`result.frontend_report`中的压缩信息。
 - 审核GEMM时记录tiling模式和显式分块。需要同时核对时延与Cube工作量时读取`result.cube_flops`。
-- 默认THEO结果不含launch。核对kernel本体取`result.kernel_body_latency`，另记`result.kernel_launch_overhead`。开启launch时，`result.latency`包含两项。
+- 默认THEO结果不含launch。核对kernel本体取`result.kernel_body_latency`，其值等于`result.latency`。
 
 ## 开始审查
 

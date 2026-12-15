@@ -71,7 +71,9 @@ GEMM 等模型包含随机搜索，重复配置共享首次成功搜索结果；
 | `output_shapes` | list[list[int]] | 是* | 各输出 Tensor 的形状 |
 | `input_precision` | list[string] | 是 | 各输入 Tensor 的数据类型，如 `["FLOAT16", "FLOAT16"]` |
 | `output_precision` | list[string] | 是 | 各输出 Tensor 的数据类型 |
-| `core_num` | int | 否 | 按算子使用的核类型指定核数，默认取芯片对应规格 |
+| `core_num` | int | 否 | 指定 AIC 核数；AIV 按芯片 AIV:AIC 比例换算；默认取芯片最大核数 |
+
+`core_num` 表示 AIC 核数，AIV 核数由芯片拓扑决定：910B1 与 950PR_9579 的 AIV:AIC 为 2:1，`core_num: 24` 对应 AIC 24、AIV 48；AIV 与 AIC 等量的芯片对应两者相等。显式 `aic_core_num` / `aiv_core_num` 优先于该换算。
 
 核数必须为正整数。超过芯片对应规格时，工具在 stderr 告警并按芯片上限计算；仅有告警不会导致退出失败。使用 shape/precision 字段时，输入与输出分别检查，每个张量必须有一项对应的精度。
 
@@ -136,7 +138,7 @@ GEMM 等模型包含随机搜索，重复配置共享首次成功搜索结果；
 | --- | --- |
 | MatMul（A2/A3） | `tm`、`tn`、`tk1`、`tk0`；校验 K 分块关系和有效分块的芯片缓存容量 |
 | CausalConv1d（A2/A3，`Conv2D`） | `tb`、`tl` |
-| FlashAttentionAscendC（A2/A3） | `block_m`、`kv_tile`、`pipe_cap`、`bmm2_base_k` |
+| FlashAttention（eng，A2/A3） | `block_m`、`kv_tile`、`pipe_cap`、`bmm2_base_k` |
 | SparseFlashAttention（A5） | `layout_query`、`layout_kv`、`valid_sparse_count`、`sparse_mode`、`sparse_block_size`、`return_softmax_lse`、`attention_mode`、`flash_decode`、`pipe_cap`、`scale_value`；使用 shape/precision 输入时可传候选，使用 `input_dict` 时直接传对应属性。不支持非零稀疏列表起始偏移 |
 
 ### 4.4 profiler CSV 输入
@@ -218,17 +220,20 @@ result_dir/
 ├── result.json          # 所有算子的预测结果
 ├── Add_0/
 │   ├── trace.json
-│   ├── OpBasicInfo.csv
 │   └── PipeUtilization.csv
 └── MatMul_0/
     └── ...
 ```
 
-`OpBasicInfo.csv` 中的 `Current Freq` 为建模配置频率（MHz），不是硬件实测频率。
+算子的 `op_type`、`aic_core_num`、`aiv_core_num`、`architecture` 和 `clock_freq_mhz` 直接写入 `result.json`。其中 `clock_freq_mhz` 为建模配置频率（MHz），不是硬件实测频率。
 
 `PipeUtilization.csv` 按 AIC 核或 AIV lane 汇总所有流水的仿真事件区间，重叠时间只计一次。`idle_time(us)` 是首个事件开始到最后一个事件结束之间的空闲时长；`utilization` 是忙碌区间并集时长除以 kernel 主体时延（不含启动开销），范围为 0 到 1。这两列与单流水的耗时和占比口径不同。
 
-主结果包含 `memory_traffic` 访存汇总，事件时序可在 `trace.json` 中查看。
+不适用于该核类型或未记录数据的单元格填 `NA`；实际统计值为零时仍输出数值零。
+
+`aic_mte3_active_bw(GB/s)`、`aic_fixpipe_active_bw(GB/s)`、`aiv_mte2_active_bw(GB/s)` 和 `aiv_mte3_active_bw(GB/s)` 是按核、按流水估算的活跃带宽，对应的建模路径分别为 `L1 → GM`、`L0C → GM/L1`、`GM → UB` 和 `UB → GM`。用归属到该流水的搬运字节数除以该流水的忙碌时间，并沿用 msopprof 以 1024³ 字节换算的口径。字节数无法完整归属或忙碌时间为零时填 `NA`。
+
+主结果包含 `memory_traffic` 访存汇总，事件时序可在 `trace.json` 中查看。`trace.json` 为 Chrome Trace Event 格式，`ts` / `dur` 固定以微秒为单位（`metadata.time_unit` 标注为 `us`），`displayTimeUnit` 设为 `ns`，因此在 `chrome://tracing` 或 Perfetto 中时间轴与时延按纳秒精度展示。
 
 > 输出目录不存在时会自动创建；已存在时直接复用，仅覆盖本次生成的同名文件，不迁移或清理旧交付件。查看新版完整输出时可指定新目录。
 
@@ -238,24 +243,45 @@ result_dir/
 {
   "MatMul_0": {
     "op_name": "MatMul",
-    "latency": "8.56μs",
+    "latency": "28.412483963206427μs",
+    "kernel_body_latency": "26.452483963206426μs",
+    "kernel_launch_overhead": "1.96μs",
     "component_latency": {
-      "CUBE": "6.64μs",
-      "MTE1": "4.15μs",
-      "MTE2": "6.33μs",
-      "FIXPIPE": "5.23μs",
+      "CUBE": "6.53837837837838μs",
+      "MTE1": "4.509203384277561μs",
+      "MTE2": "22.121258149602827μs",
+      "FIXPIPE": "2.939320530631625μs",
       "VEC": "0.0μs",
       "MTE2_AIV": "0.0μs",
-      "MTE3": "0.0μs"
+      "MTE3": "0.0μs",
+      "MTE3_AIC": "0.0μs"
     },
-    "cube_utilization_rate": 0.776,
+    "active_core_num": {
+      "CUBE": 24,
+      "MTE1": 24,
+      "MTE2": 24,
+      "FIXPIPE": 24,
+      "VEC": 0,
+      "MTE2_AIV": 0,
+      "MTE3": 0,
+      "MTE3_AIC": 0
+    },
+    "cube_utilization_rate": 0.2471744576982946,
     "vec_utilization_rate": 0.0,
     "memory_traffic": {
-      "GM_2_L1": 17301504,
-      "L1_2_L0A": 8388608,
-      "L1_2_L0B": 16777216,
-      "L0C_2_GM": 8388608
-    }
+      "GM_2_L1": "25165824B",
+      "L1_2_L0A": "8388608B",
+      "L1_2_L0B": "16777216B",
+      "L0C_2_GM": "8388608B"
+    },
+    "optimization_hints": [
+      {"算子性能影响表征": "访存", "根因": "访存流水主导", "瓶颈定位结果": "计算占比 24.72%，访存占比 83.63%"}
+    ],
+    "op_type": "AIC",
+    "aic_core_num": 24,
+    "aiv_core_num": 48,
+    "architecture": "910B1",
+    "clock_freq_mhz": 1850
   }
 }
 ```
@@ -285,37 +311,45 @@ JSON 或 CSV 存在单项失败时，工具先保存成功与失败记录，再�
 
 ### 6.2 theo 结果字段
 
-以下字段均指 `result.json` 中某个 `<op_name>_<index>` 对应的对象。时延以字符串表示并附带 `μs`，例如 `"8.56μs"`；字节数为 JSON 数值。
+以下字段均指 `result.json` 中某个 `<op_name>_<index>` 对应的对象。时延以字符串表示并附带 `μs`，例如 `"8.56μs"`；`memory_traffic` 的字节数以字符串表示并附带 `B`，其余字节字段为 JSON 数值。
 
 #### 顶层字段
 
 | 字段 | 含义 |
 |------|------|
 | `op_name` | 校验通过的输入算子名，保留原拼写和别名；工程交付件使用同名，不输出模型实现名 |
-| `latency` | 算子总预测时延，等于 `kernel_body_latency` 加 `kernel_launch_overhead` |
-| `cube_flops` | THEO逻辑图中Cube计算的语义浮点操作数；纯Vector算子为0 |
-| `kernel_body_latency` | kernel 主体预测时延，不含启动开销 |
-| `kernel_launch_overhead` | 模型估算的 kernel 启动开销 |
-| `component_latency` | 各计算和搬运流水的累计估时，详见下表 |
+| `latency` | 算子总预测时延。`eng` 等于 `kernel_body_latency` 加 `kernel_launch_overhead`；理论建模不估算 kernel 启动开销，等于 `kernel_body_latency` |
+| `cube_flops` | THEO 逻辑图中 Cube 计算的语义浮点操作数；AIC / MIX 算子输出在 `memory_traffic` 之前，纯 Vector（AIV）算子不输出该字段 |
+| `kernel_body_latency` | kernel 主体预测时延，不含启动开销；理论建模中等于 `latency` |
+| `kernel_launch_overhead` | 模型估算的 kernel 启动开销；仅 `eng` 输出，理论建模不估算该字段 |
+| `component_latency` | 各计算和搬运流水的估时。`eng` 为各核忙碌时间之和按实际使用该流水的核数折算后的每核平均值，与 `active_core_num` 配套；`theo` 为流水的墙钟估时，可直接与 `latency` 比较 |
+| `active_core_num` | `eng` 每个流水实际使用到的 AIC 核数或 AIV lane 数，键与 `component_latency` 一致；`0` 表示该流水没有事件或未记录核绑定，此时 `component_latency` 保留累计值。`theo` 不输出 |
 | `cube_utilization_rate` | `eng`：各 AIC 核的 Cube 流水忙碌时间之和 ÷（配置的 AIC 核数 × kernel 主体时延）；`theo`：`component_latency.CUBE / latency` |
 | `vec_utilization_rate` | `eng`：各 AIV lane 的 Vector 流水忙碌时间之和 ÷（配置的 AIV lane 数 × kernel 主体时延）；`theo`：`component_latency.VEC / latency` |
-| `memory_traffic` | 按存储路径汇总的搬运字节数，键采用 `<源存储>_2_<目标存储>`，例如 `"L2_2_UB": 4194304` |
+| `memory_traffic` | 按存储路径汇总的搬运字节数，键采用 `<源存储>_2_<目标存储>`，例如 `"L2_2_UB": "4194304B"`。字节数以字符串输出并在尾部追加 `B`。最终输出写回记为 `*_2_GM`；供下游消费的中间结果记为 `*_2_L2`，下一算子按 L2 命中读取 |
+| `optimization_hints` | 性能优化提示列表。每项包含 `算子性能影响表征`（访存/计算）、`根因` 和 `瓶颈定位结果`；theo 与 eng 都输出，theo 至少包含一条计算/访存占比的瓶颈提示，eng 额外输出小包搬运提示 |
 | `op_type` | 整个算子的核类型：`AIC` 为 Cube，`AIV` 为 Vector，`MIX` 表示两者都有。无法判定时省略；有顶层签名时位于 `inputs` 前 |
+| `aic_core_num`、`aiv_core_num` | `eng` 结果中配置的 AIC / AIV 核数；`theo` 不输出，核数见各 tileop 的 `core_num` |
+| `architecture` | `eng` 结果中的芯片型号，例如 `910B1` |
+| `clock_freq_mhz` | `eng` 结果中的建模配置频率（MHz），不是硬件实测频率 |
 | `inputs`、`outputs` | 公开签名的输入、输出张量列表，目前由 Add、MatMul 和 FlashAttention 提供 |
 | `theoretical_analysis` | 逐 tileop 的理论建模明细列表，不表示实际启动了多个 kernel |
 | `source` | 仅 CSV 输入提供，详见 [CSV 结果与错误处理](#61-csv-结果与错误处理) |
 
 #### 流水时延
 
+`eng` 的分量是每核平均忙碌时间，按 `active_core_num` 折算，因此不会超过 `kernel_body_latency`；各核累计值本身由 `PipeUtilization.csv` 按核给出。`theo` 的分量是墙钟估时。
+
 | `component_latency` 子字段 | 含义 |
 |----------------------------|------|
 | `CUBE` | AIC 的 Cube 计算流水估时 |
 | `MTE1` | AIC 核内从 L1 到 L0 的搬运流水估时；当前 `theo` Roofline 不单独计入此项，结果可为 `"0.0μs"` |
 | `MTE2` | AIC 侧输入搬运流水估时；例如 GEMM 模型汇总 `GM → L2` 和 `L2 → L1` 的搬运代价 |
-| `FIXPIPE` | AIC 侧结果处理与写回流水估时；当前 `theo` 中包括 `L0C → L2` 写回 |
+| `FIXPIPE` | AIC 侧结果处理与写回流水估时；当前 `theo` 中包括最终输出的 `L0C → GM` 写回和中间结果的 `L0C → L2` 写回 |
 | `VEC` | AIV 向量计算流水估时，包含分核后的计算代价 |
 | `MTE2_AIV` | AIV 侧输入搬运流水估时，例如 `GM → UB` 或 `L2 → UB` |
-| `MTE3` | AIV 侧结果写回流水估时；当前 `theo` 中包括 `UB → L2` 写回 |
+| `MTE3` | AIV 侧结果写回流水估时；当前 `theo` 中最终输出按 `UB → GM` 计价，中间结果按 `UB → L2` 计价 |
+| `MTE3_AIC` | 仅 `eng` 输出，表示 AIC 侧 MTE3 搬运流水（如 L1 → GM），与 `FIXPIPE` 分开统计。`PipeUtilization.csv` 中的对应列为 `aic_mte3_time(us)` 和 `aic_mte3_ratio` |
 
 THEO按`max(CUBE, MTE2, FIXPIPE)`估算AIC主体时延。AIV默认允许读写搬运重叠，主体时延取`max(VEC, MTE2_AIV, MTE3)`。读写搬运串行时，公式为`max(VEC, MTE2_AIV + MTE3)`。整算子的`kernel_body_latency`取AIC与AIV主体时延的较大值。与旧版相比，相同命令和输入的预测时延可能变化。THEO默认不计启动开销，此时`latency`等于`kernel_body_latency`。
 
@@ -325,19 +359,19 @@ THEO按`max(CUBE, MTE2, FIXPIPE)`估算AIC主体时延。AIV默认允许读写�
 |--------------------------------|------|
 | `op_name` | DSL 中的 tileop 名称，例如 `gemm`、`mul`、`exp` |
 | `op_type` | 当前 tileop 的核类型：`AIC` 或 `AIV`，与顶层整算子分类分开 |
-| `core_num` | 当前条目使用的建模核数配置，不是实测活跃核数 |
+| `core_num` | 当前条目使用的核数；AIV 条目为按芯片拓扑换算后的 AIV 核数，不是实测活跃核数 |
 | `latency` | 当前 TileOp 的估时。AIV 向量计算已按 AIV 核数折算，与计入 `component_latency.VEC` 的该条耗时一致。GEMM 等 AIC 算子的子模型已考虑分核，时延可以包含模型内部的输入搬运 |
 | `inputs`、`outputs` | 当前 tileop 的输入、输出张量列表 |
 | `memory_access` | 与当前条目关联的搬运记录列表。若模型未单独记录搬运则可为空，例如向量操作复用已在 UB 的输入 |
 
-以下字段用于顶层 `inputs[]`、`outputs[]`，也用于明细的 `inputs[]`、`outputs[]` 和 `memory_access[].tensor`：
+以下字段用于顶层 `inputs[]`、`outputs[]` 和明细的 `inputs[]`、`outputs[]`；`memory_access[].tensor` 只包含 `name`、`shape`、`dtype`：
 
 | 张量字段 | 含义 |
 |----------|------|
 | `name` | 顶层输入取自对齐公开 API 的 DSL 形参，单张量返回名为 `output`；明细使用实际 DSL 张量名，可以重复，不是唯一标识 |
 | `shape` | JSON 维度数组，有关联的原生逻辑 shape 时优先展示，否则展示 DSL 建模 shape。不是内部分块大小；FA 的 `key` 仍是模型实际接收的转置布局 |
 | `dtype` | 张量数据类型，如 `FP16`、`FP32` |
-| `mem_loc` | 只在明细张量中提供。向量计算在 `UB` 读写，GEMM 输入记录送入子模型的位置，输出为 `L0C`；访存张量的位置表示搬运前的位置，与 `src_mem` 相同 |
+| `mem_loc` | 只在 `inputs[]`、`outputs[]` 中提供。向量计算在 `UB` 读写，GEMM 输入记录送入子模型的位置，输出为 `L0C`；访存的起止位置见 `memory_access` 的 `src_mem` / `dst_mem` |
 
 顶层签名中每个张量单独占一行，明细中的 `shape` 数组也在一行内展示。
 
@@ -349,6 +383,7 @@ THEO按`max(CUBE, MTE2, FIXPIPE)`估算AIC主体时延。AIV默认允许读写�
 | `dst_mem` | 搬运终点，可能与下一条记录的起点相同。例如 `L0C → L2` 与 `L2 → UB` 是两段不同记录 |
 | `bytes` | 该条记录的搬运字节数；对于 `tileop_costmodel`，是子模型对该路径的汇总量 |
 | `time` | 这条记录单独估算出的耗时；未提供逐路径估时时为 `null`，不表示零耗时。模型内部可能已将该路径的代价计入流水 |
+| `bandwidth` | 该条记录的有效聚合带宽，等于 `bytes / time`，带 `GB/s` 单位；`time` 为 `null` 时不输出。它是建模得到的多核合计有效带宽，不等于单核或配置中的峰值带宽 |
 | `tensor` | 可选。指与该次显式读入或写出关联的张量，字段同上；`tileop_costmodel` 的路径汇总不附带单个张量 |
 
 `GM` 为全局内存，`L2` 为二级缓存，`L1` 和 `L0A`/`L0B` 是 Cube 输入侧存储，`L0C` 是 Cube 结果缓冲，`UB` 是向量计算使用的统一缓冲区。搬运方向以 `src_mem` 和 `dst_mem` 为准，不能用有 `time` 的记录之和替代流水时延。

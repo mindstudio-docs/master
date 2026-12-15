@@ -366,7 +366,7 @@ Index、Page Table、Sparse Mask、Route、Scale 等耦合输入必须使用自�
 from msopmodeling import pt_to_roofline
 
 result = pt_to_roofline(model_fn, sample_inputs)
-print(result.kernel_body_latency, result.kernel_launch_overhead)
+print(result.kernel_body_latency)
 ```
 
 上述示例使用默认配置。记录实际SoC和评估配置。数值对照、导出成功和THEO映射覆盖分别报告。交接审核时附上源码版本、实际分支、输入和已验证范围。
@@ -477,4 +477,4 @@ Level 0 或 Level 1 不得标记为正式或权威参考实现。某一硬件上
 
 若有对应 kernel 的组件级上板数据，必须用现有理论评估链路计算参考实现并逐组件对比，而非只比较 Kernel 总耗时。已有数据不足或工具不可用时，明确记录缺项和未验证范围，不编造分项，不要求为完成本 Skill 擅自启动上板任务。没有组件级数据不影响继续生成候选，但不能声称完成了此检查。
 
-按[理论极限参考实现审核](../pytorch-reference-audit/SKILL.md)对齐case、执行精度、实际SoC及统计口径，逐项核对Cube、Vector和DMA。ms仓默认关闭THEO launch；对比kernel本体取`kernel_body_latency`，单列`kernel_launch_overhead`。将发现和未验证项写入已有验证记录。
+按[理论极限参考实现审核](../pytorch-reference-audit/SKILL.md)对齐case、执行精度、实际SoC及统计口径，逐项核对Cube、Vector和DMA。THEO不估算launch；对比kernel本体取`kernel_body_latency`。将发现和未验证项写入已有验证记录。

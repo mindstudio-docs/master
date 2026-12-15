@@ -59,7 +59,7 @@ msopmodeling -V
 | `output_shapes` | list[list[int]] | 是 | 各输出 Tensor 的形状 |
 | `input_precision` | list[string] | 是 | 各输入 Tensor 的数据类型，如 `["FLOAT16", "FLOAT16"]` |
 | `output_precision` | list[string] | 是 | 各输出 Tensor 的数据类型 |
-| `core_num` | int | 否 | 使用的计算核数，默认取芯片最大核数 |
+| `core_num` | int | 否 | 指定 AIC 核数；AIV 按芯片 AIV:AIC 比例换算（910B/950 为 2 倍，AIV 与 AIC 等量时为 1 倍）；默认取芯片最大核数 |
 
 也可以直接使用上述两种 profiler CSV。CSV 形状单元格以分号 `;` 分隔 Tensor，以逗号 `,` 分隔维度；空的 Tensor 片段表示标量 `[]`，不能删除。例如 `;2048,512;` 表示 `[[], [2048, 512], []]`；`N/A` 是无效值，不表示标量。
 
@@ -123,29 +123,28 @@ result_dir/
 
 CSV 的单行错误不会中断后续行处理。处理结束后，终端按错误类别分组汇总；只要有失败或不支持的行，工具会先保存结果，再以退出码 `1` 结束。文件级错误（如文件无法读取、格式无法识别）则直接终止，不进入逐行容错流程。
 
-以下示例来自第 4 节输入（Add 2048×2048、FLOAT16）在 910B4 上的实际运行结果：
+以下示例来自第 4 节输入（Add 2048×2048、FLOAT16）在 910B1 上的实际运行结果：
 
 ```json
 {
   "Add_0": {
     "op_name": "Add",
-    "latency": "15.630610860210579μs",
-    "kernel_body_latency": "13.03061086021058μs",
-    "kernel_launch_overhead": "2.6μs",
+    "latency": "10.944041748206132μs",
+    "kernel_body_latency": "10.944041748206132μs",
     "component_latency": {
       "CUBE": "0.0μs",
       "MTE1": "0.0μs",
       "MTE2": "0.0μs",
       "FIXPIPE": "0.0μs",
-      "VEC": "1.0291027365454546μs",
-      "MTE2_AIV": "10.929782410423453μs",
-      "MTE3": "2.1008284497871275μs"
+      "VEC": "0.7622943827027027μs",
+      "MTE2_AIV": "10.944041748206132μs",
+      "MTE3": "5.5370349834983505μs"
     },
     "cube_utilization_rate": 0.0,
-    "vec_utilization_rate": 0.06583893270384893,
+    "vec_utilization_rate": 0.06965382627744932,
     "memory_traffic": {
-      "GM_2_UB": 16777216.0,
-      "UB_2_L2": 8388608.0
+      "GM_2_UB": "16777216.0B",
+      "UB_2_GM": "8388608.0B"
     },
     "op_type": "AIV",
     "inputs": [
@@ -154,19 +153,22 @@ CSV 的单行错误不会中断后续行处理。处理结束后，终端按错�
     ],
     "outputs": [
       {"name": "output", "shape": [2048, 2048], "dtype": "FP16"}
+    ],
+    "optimization_hints": [
+      {"算子性能影响表征": "访存", "根因": "访存流水主导", "瓶颈定位结果": "计算占比 6.97%，访存占比 100.00%"}
     ]
   }
 }
 ```
 
-顶层 `op_type` 描述整个算子的核类型，值为 `AIC`、`AIV` 或 `MIX`。`theoretical_analysis` 按 tileop 记录理论明细，其中每条记录的 `op_type` 和 `core_num` 分别表示该 tileop 使用的核类型和核数。顶层 `latency` 是汇总后的算子时延。以下为其中一条记录的节选：
+顶层 `op_type` 描述整个算子的核类型，值为 `AIC`、`AIV` 或 `MIX`。`theoretical_analysis` 按 tileop 记录理论明细，其中每条记录的 `op_type` 和 `core_num` 分别表示该 tileop 使用的核类型和核数；AIV 条目的 `core_num` 是输入 `core_num` 按芯片拓扑换算后的 AIV 核数（910B/950 为 2 倍）。顶层 `latency` 是汇总后的算子时延。以下为其中一条记录的节选：
 
 ```json
 {
   "op_name": "add",
   "op_type": "AIV",
-  "core_num": 40,
-  "latency": "1.0291027365454546μs",
+  "core_num": 48,
+  "latency": "0.7622943827027027μs",
   "inputs": [
     {
       "name": "input",
@@ -184,37 +186,40 @@ CSV 的单行错误不会中断后续行处理。处理结束后，终端按错�
     }
   ],
   "memory_access": [
-    {"src_mem": "GM", "dst_mem": "UB", "bytes": 8388608, "time": "5.464891205211726μs"},
-    {"src_mem": "GM", "dst_mem": "UB", "bytes": 8388608, "time": "5.464891205211726μs"},
-    {"src_mem": "UB", "dst_mem": "L2", "bytes": 8388608, "time": "2.1008284497871275μs"}
+    {"src_mem": "GM", "dst_mem": "UB", "bytes": 8388608, "time": "5.472020874103066μs", "bandwidth": "1533GB/s"},
+    {"src_mem": "GM", "dst_mem": "UB", "bytes": 8388608, "time": "5.472020874103066μs", "bandwidth": "1533GB/s"},
+    {"src_mem": "UB", "dst_mem": "GM", "bytes": 8388608, "time": "5.5370349834983505μs", "bandwidth": "1515GB/s"}
   ]
 }
 ```
 
 **关键字段解读：**
 
-微秒字段在 `result.json` 中以字符串形式输出，值尾部附加 `μs`，例如 `"15.63μs"`；下表中的 μs 表示其单位。
+微秒字段在 `result.json` 中以字符串形式输出，值尾部附加 `μs`，例如 `"10.94μs"`；下表中的 μs 表示其单位。
 
 | 字段 | 单位    | 含义                             |
 |------|-------|--------------------------------|
 | `op_name` | -     | 本次预测的算子名称                      |
 | `latency` | μs    | **算子总时延**（核心指标），流水仿真给出的端到端时延   |
-| `kernel_body_latency` | μs    | kernel 主体耗时，不含启动开销             |
-| `kernel_launch_overhead` | μs    | kernel 启动开销                      |
+| `kernel_body_latency` | μs    | kernel 主体耗时，理论建模中等于 `latency`             |
+| `cube_flops` | -     | Cube 语义运算量；AIC / MIX 算子输出，纯向量（AIV）算子不输出该字段 |
 | `component_latency.CUBE` | μs    | Cube 矩阵运算单元耗时（向量算子为 0）          |
 | `component_latency.MTE1` | μs    | Cube 核 L1→L0 数据搬运耗时             |
 | `component_latency.MTE2` | μs    | Cube 侧输入搬运流水估时             |
 | `component_latency.MTE2_AIV` | μs    | 向量侧输入搬运流水估时，如 GM→UB 或 L2→UB   |
-| `component_latency.MTE3` | μs    | 向量侧写回流水估时，如 UB→L2               |
+| `component_latency.MTE3` | μs    | 向量侧写回流水估时；最终输出写回 GM 时为 UB→GM，中间结果落 L2 时为 UB→L2 |
+| `component_latency.MTE3_AIC` | μs | 仅 `eng` 输出，AIC 侧 MTE3 搬运流水估时 |
 | `component_latency.FIXPIPE` | μs    | Cube 后处理流水段耗时（执行 bias 加、量化、格式转换等后处理） |
 | `component_latency.VEC` | μs    | 向量运算耗时（向量算子为主要耗时段）             |
 | `cube_utilization_rate` | -     | Cube 单元利用率，越接近 `1.0` 说明计算效率越高  |
 | `vec_utilization_rate` | -     | 向量单元利用率                        |
-| `memory_traffic` | Bytes | 各存储层间的数据搬运量，字段名反映具体搬运路径（如 `GM_2_UB`、`UB_2_L2`） |
+| `active_core_num.*` | - | 仅 `eng`：每个流水实际使用的 AIC 核数或 AIV lane 数，例如 `"VEC": 48`；`eng` 的 `component_latency` 已按该核数折算为每核平均值，`theo` 不输出该字段 |
+| `memory_traffic` | B | 各存储层间的数据搬运量，字段名反映具体搬运路径（如 `GM_2_UB`、`UB_2_GM`）。字节数以字符串输出并在尾部追加 `B`，例如 `"16777216.0B"`。最终输出写回记为 `*_2_GM`；供下游算子消费的中间结果记为 `*_2_L2`，下游按 L2 命中读取 |
+| `optimization_hints` | - | 性能优化提示列表，每项包含算子性能影响表征、根因和瓶颈定位结果；theo 与 eng 都会输出，theo 至少给出计算/访存占比的瓶颈提示 |
 | `theoretical_analysis[].op_name` | -     | 理论分析条目对应的 tileop 名称             |
 | `op_type` | - | 整个算子的核类型：`AIC`、`AIV` 或 `MIX` |
 | `theoretical_analysis[].op_type` | - | 该 tileop 的核类型：`AIC` 或 `AIV` |
-| `theoretical_analysis[].core_num` | -     | 该条记录的计算核配置                         |
+| `theoretical_analysis[].core_num` | -     | 该条记录使用的核数；AIV 条目为按芯片拓扑换算后的 AIV 核数 |
 | `theoretical_analysis[].inputs[].name` | - | 实际引用的 DSL 张量名，可以重复 |
 | `theoretical_analysis[].inputs[].shape` | -     | 输入 tensor 的逻辑 shape，按原生多维形状展示 |
 | `theoretical_analysis[].outputs[].shape` | -     | 输出 tensor 的逻辑 shape，按原生多维形状展示 |
@@ -222,6 +227,7 @@ CSV 的单行错误不会中断后续行处理。处理结束后，终端按错�
 | `theoretical_analysis[].memory_access[].time` | μs    | 单独估算的搬运耗时；`null` 表示未提供逐路径耗时，不等于零 |
 | `theoretical_analysis[].memory_access[].src_mem` / `dst_mem` | - | 搬运的起点和终点 |
 | `theoretical_analysis[].memory_access[].bytes` | Bytes | 单次数据搬运量                        |
+| `theoretical_analysis[].memory_access[].bandwidth` | GB/s | `bytes / time` 得到的有效聚合带宽；`time` 为 `null` 时不输出 |
 
 完整的顶层、张量、访存明细和 CSV 失败字段见[用户指南：theo 结果字段](../user_guide/msopmodeling_user_guide.md#62-theo-结果字段)。
 

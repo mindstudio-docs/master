@@ -1,4 +1,4 @@
-<!-- generated-by: tools.config_docgen ; class: msmodelslim.core.quant_service.multimodal_vlm_v1.quant_config.MultimodalVLMModelslimV1QuantConfig -->
+<!-- generated-by: tools.config_docgen ; class: msmodelslim.core.task.quant.vlm.config.MultimodalVLMModelslimV1QuantConfig -->
 > **自动生成文档，请勿手工修改。**
 >
 > 本页由 `tools.config_docgen` 根据源码注解生成。
@@ -13,7 +13,7 @@
 | 项目 | 内容 |
 |------|------|
 | 配置类 | `MultimodalVLMModelslimV1QuantConfig` |
-| 源码 | [quant_config.py](../../../../../msmodelslim/core/quant_service/multimodal_vlm_v1/quant_config.py) |
+| 源码 | [config.py](../../../../../msmodelslim/core/task/quant/vlm/config.py) |
 
 ## 2. 参数列表
 
@@ -22,13 +22,13 @@
 | 字段路径 | 类型 | 必选/可选 | 默认值 | 取值范围或格式 | 含义 | 引用配置 |
 |----------|------|-----------|--------|----------------|------|----------|
 | `apiversion` | `string` | 可选 | `multimodal_vlm_modelslim_v1` | `multimodal_vlm_modelslim_v1` | 协议版本，固定为 `multimodal_vlm_modelslim_v1`；框架据此选择 VLM 量化任务配置插件。 | 无 |
-| `spec` | `object` | 必选 | 无 | — | 多模态 VLM 服务规格：在 `ModelslimV1ServiceConfig` 基础上增加 `default_text` 提示词，用于图像类校准数据缺少文本时的默认输入；同时声明量化流水线、保存格式与校准数据。 | 本页 <a href="#2-2-multimodal-vlm-modelslim-v1-spec">§2.2</a> |
+| `spec` | `object` | 必选 | 无 | — | 多模态 VLM 服务规格：在 `ModelslimV1TaskConfig` 基础上增加 `default_text` 提示词，用于图像类校准数据缺少文本时的默认输入；同时声明量化流水线、保存格式与校准数据。 | 本页 <a href="#2-2-multimodal-vlm-modelslim-v1-spec">§2.2</a> |
 
 **配置约束**
 
 - 无。
 
-<h3 id="2-2-multimodal-vlm-modelslim-v1-spec">2.2 MultimodalVLMServiceConfig</h3>
+<h3 id="2-2-multimodal-vlm-modelslim-v1-spec">2.2 MultimodalVLMTaskConfig</h3>
 
 `multimodal_vlm_modelslim_v1` 服务的 spec 结构。
 
@@ -84,6 +84,7 @@
 | `LoadProcessorConfig` | `load` | 模块加载/卸载处理器配置。 | 《[load 配置说明](../processor/load.md)》 |
 | `OASQProcessorConfig` | `oasq` | OASQ（Outlier-Aware Smooth Quantization）处理器配置。 | 《[oasq 配置说明](../processor/oasq.md)》 |
 | `OnlineQuaRotProcessorConfig` | `online_quarot` | 在线 QuaRot 旋转处理器配置。 | 《[online_quarot 配置说明](../processor/online_quarot.md)》 |
+| `OscarProcessorConfig` | `oscar` | OSCAR 离线旋转处理器配置；目标层与折叠策略由模型 adapter 声明。 | 《[oscar 配置说明](../processor/oscar.md)》 |
 | `QuaRotProcessorConfig` | `quarot` | QuaRot（离线旋转）处理器配置。 | 《[quarot 配置说明](../processor/quarot.md)》 |
 | `QuantSaveProcessorConfig` | `saver` | 统一保存处理器配置。 | 《[saver 配置说明](../processor/saver.md)》 |
 | `SmoothQuantProcessorConfig` | `smooth_quant` | SmoothQuant 平滑量化处理器配置。 | 《[smooth_quant 配置说明](../processor/smooth_quant.md)》 |

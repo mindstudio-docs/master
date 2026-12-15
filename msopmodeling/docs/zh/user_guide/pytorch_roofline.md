@@ -65,8 +65,8 @@ print(f"950PR_9579 预测时延：{result.latency:.4f} μs")
 
 | 属性 | 含义 |
 | --- | --- |
-| `latency` | 总预测时延，单位为微秒，等于 `kernel_body_latency + kernel_launch_overhead`。 |
-| `kernel_body_latency`、`kernel_launch_overhead` | 算子主体时延和启动开销，单位为微秒。默认配置下启动开销为 0。 |
+| `latency` | 总预测时延，单位为微秒；理论建模不估算 kernel 启动开销，等于 `kernel_body_latency`。 |
+| `kernel_body_latency` | 算子主体时延，单位为微秒；理论建模中等于 `latency`。 |
 | `cube_flops` | Cube 语义运算量。浮点乘加和整数乘加均按每次 2 个操作计数，纯向量算子为 0。 |
 | `data_transfer` | 各存储路径估算的搬运字节数，例如 `result.data_transfer.get("GM_2_L2", 0)`。 |
 | `frontend_report` | 追踪诊断字典。`frontend` 给出所选的前端路径，发生回退时可查看 `fallback_reason`。 |
