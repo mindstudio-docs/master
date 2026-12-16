@@ -405,6 +405,8 @@ Local TP collective shapes assume equal token counts across ranks in each group.
 | --analytic-calibration-stack         | Options | Optional | Specifies the actual software stack of a multi-stack analytic profile. A single-stack profile is selected automatically.<br>1. Type: Str.<br>2. Value range: software stack name.<br>3. Default: `None`, selected automatically. |
 | --export-empirical-metrics           | Options | Optional | Exports the M1-M5 metrics JSON for offline M6 calculation.<br>1. Type: Str.<br>2. Value range: JSON file path.<br>3. Default: `None`.<br>4. For development and debugging only. Requires `--performance-model profiling`. |
 
+When a target device profile is specified, initialization fails if the device declared in `op_mapping.yaml` differs from the target. Select a database collected on the target device or use the `analytic` model. If the device declaration is missing or empty, a warning is written to stderr and the database is loaded without device verification. Offline inspection without a target device profile remains supported.
+
 Remove the old flag `--enable-shared-expert-tp` from existing commands. In-device shared experts use global TP by default. A separately configured dense MLP TP size applies only to dense FFNs.
 
 FP8, MXFP4 and MXFP8 linear quantization is validated using `DeviceProfile.mma_ops`: FP8 and MXFP8 require a finite, positive `DTYPE_FP8` peak rate; MXFP4 requires a finite, positive `DTYPE_FP4` peak rate. Built-in A5 profiles provide these rates. Custom and derived profiles only need the corresponding compute capability. MXFP8 uses fixed groups of 32 elements.
@@ -432,7 +434,7 @@ python -m cli.inference.text_generate tests/assets/model_config/qwen3_dense_0_6b
 
 **2. Fill in overrides**
 
-Save a copy as `forward-tuned.xlsx`. On a representative layer sheet or the outside-layer sheet (`层外算子`), edit the new compute (`新计算利用率`), HBM (`新 HBM 利用率`), or communication (`新通信利用率`) column. For example, enter `40%` (Excel number `0.4`) in the new HBM column for an operator with a default HBM efficiency. Values must be in `(0%, 100%]`. Blank cells keep their defaults. Layer placeholders show where layers occur. Import skips the full operator sheet (`全量算子`), which is for profiling comparison.
+Save a copy as `forward-tuned.xlsx`. On a representative layer sheet or the outside-layer sheet (`层外算子`), edit the new compute (`新计算利用率`), HBM (`新 HBM 利用率`), or communication (`新通信利用率`) column. For example, enter `40%` (Excel number `0.4`) in the new HBM column for an operator with a default HBM efficiency. Values must be in `(0%, 100%]`. Blank cells keep their defaults. Include the corresponding static cost in your efficiency overrides. An applied compute or HBM override removes the device operator static cost. Derive communication efficiency from the full profiled communication duration. An applied override removes separately modeled scheduling cost and topology latency. Layer placeholders show where layers occur. Import skips the full operator sheet (`全量算子`), which is for profiling comparison.
 
 - **By call (`invocation`, default)**: Match the workbook's call structure. Keep the model, device, phase, input sizes, and parallel configuration used for export. Move complete rows, including hidden columns `Q:S` on the outside-layer sheet.
 - **By operator name (`operator`)**: Apply the override to every call with the exact operator name. Fill each efficiency once per operator. Repeated entries must agree.
