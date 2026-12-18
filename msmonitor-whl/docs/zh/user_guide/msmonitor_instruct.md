@@ -46,6 +46,10 @@ Grafana 提供 L1～L3 三级监控看板。选择训练作业和时间范围后
 
 在“Step 耗时”中查看每步平均耗时，勾选 `max`、`min` 可叠加最慢和最快 Rank 的曲线，勾选 `max_diff` 可查看两者的耗时差。在“节点连接”中展开 IP 查看该节点的 Rank，输入作业总 Rank 数可查缺报编号。
 
+**补报数据何时可见？** 默认配置下，查看“最近 30 分钟”等随时间向前移动的范围时，L1 可以复用已计算的 Step 统计结果。该机制适用于长度固定、大于 60 秒且小于 1 小时的近实时窗口。每次增量查询都会重新读取上一个窗口末尾至少 60 秒的数据，以及本次新增时段的数据。
+
+如果补报或重试的样本时间早于本次重读范围，相关 Step 的统计值可能暂时保持不变。缓存从上次全量扫描开始最多复用 120 秒，增量刷新不会延长这一期限。到期后的下一次滚动查询会重新计算当前窗口内的统计值。实际显示时间还取决于看板刷新间隔和查询耗时。
+
 ![图 2　L1 Step 耗时看板](../figures/msmonitor_grafana_l1_step.png)
 
 <p align="center"><em>图 2　L1 Step 耗时看板</em></p>
@@ -72,15 +76,15 @@ KDE 在单个 Rank 的单个 Step 内分组计算。每组有效样本少于 12 
 
 ### 2.2 事件时间线（Trace）
 
-找到可疑的 Rank 和 Step 后，打开训练节点导出的 `trace.json`，查看该 Rank 上的 Host、Device 打点以及计算、通信事件的先后和重叠关系。可使用 [MindStudio Insight](https://www.hiascend.com/developer/software/mindstudio/document)，或在 [Perfetto UI](https://ui.perfetto.dev/) 中选择 **Open trace file** 导入文件。
+找到可疑的 Rank 和 Step 后，打开训练节点导出的 Trace 文件（文件名与 JSONL 同源：`msmonitor_trace_<pid>_<timestamp>_<rank>.json`），查看该 Rank 上的 Host、Device 打点以及计算、通信事件的先后和重叠关系。可使用 [MindStudio Insight](https://www.hiascend.com/developer/software/mindstudio/document)，或在 [Perfetto UI](https://ui.perfetto.dev/) 中选择 **Open trace file** 导入文件。
 
 在采集节点的 `--output-dir` 下按作业查找 Trace。以下示例为作业 `job-1` 的 rank 0、step 1–5。
 
 ```text
-<output-dir>/job-1/trace/step_1_5/rank_0/trace.json
+<output-dir>/job-1/trace/step_1_5/msmonitor_trace_<pid>_<timestamp>_0.json
 ```
 
-设置 `--trace-steps-per-file 1` 后，每步单独保存为 `trace.json`，格式仍为 Chrome Trace JSON。已有 [MindStudio DB](msmonitor_output.md#43-mindstudio-db) 文件时，请用 **MindStudio Insight** 打开。
+设置 `--trace-steps-per-file 1` 后，每步单独保存，格式仍为 Chrome Trace JSON。已有 [MindStudio DB](msmonitor_output.md#43-mindstudio-db) 文件时，请用 **MindStudio Insight** 打开。
 
 各泳道的含义见[时间线泳道说明](msmonitor_output.md#42-时间线泳道说明)。
 
@@ -236,7 +240,7 @@ msmonitor collect stop
 msmonitor stop
 ```
 
-`stop` 先回收 processor，再向 collector 下发停止配置后回收 collector，并清理 `~/.msmonitor` 下的运行时状态文件。若要确保所有训练进程都收到停止配置，先执行 `msmonitor collect stop`，再执行 `msmonitor stop`。
+`stop` 先向 collector 下发停止配置并回收 collector，再停止 processor 并等待其处理完自行退出（不会超时强行终止），最后清理 `~/.msmonitor` 下的运行时状态文件。若要确保所有训练进程都收到停止配置，先执行 `msmonitor collect stop`，再执行 `msmonitor stop`。
 
 ### 输出结果文件说明
 
@@ -249,7 +253,7 @@ msmonitor stop
 ```text
 <output-dir>/<job-id>/
 ├── jsonl/msmonitor_<pid>_<timestamp>_<rank>.jsonl
-├── trace/step_1_5/rank_<rank>/trace.json
+├── trace/step_1_5/msmonitor_trace_<pid>_<timestamp>_<rank>.json
 └── log/
 ```
 

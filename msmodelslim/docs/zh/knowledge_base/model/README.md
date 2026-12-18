@@ -1143,6 +1143,7 @@ msmodelslim quant --model_path ${MODEL_PATH} --save_path ${SAVE_PATH} --device n
       <th>w8a8s(稀疏量化)<sup>1</sup></th>
       <th>w4a8</th>
       <th>w4a8c8</th>
+      <th>w4a4</th>
       <th>w4a4c8</th>
             <th>w4a4f4</th>
     </tr>
@@ -1153,6 +1154,7 @@ msmodelslim quant --model_path ${MODEL_PATH} --save_path ${SAVE_PATH} --device n
       <td>Qwen3-VL-4B-Instruct</td>
       <td>transformers==4.57.1</td>
       <td>√</td>
+      <td>-</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -1170,6 +1172,7 @@ msmodelslim quant --model_path ${MODEL_PATH} --save_path ${SAVE_PATH} --device n
       <td>-</td>
       <td>-</td>
     <td>-</td>
+      <td>-</td>
     </tr>
     <tr>
       <td>Qwen3-VL-32B-Instruct</td>
@@ -1181,12 +1184,14 @@ msmodelslim quant --model_path ${MODEL_PATH} --save_path ${SAVE_PATH} --device n
       <td>-</td>
       <td>-</td>
     <td>-</td>
+      <td>-</td>
     </tr>
     <tr>
       <td rowspan="4"><strong><a href="../../../../example/multimodal_vlm/Qwen3-VL-Embedding/README.md">Qwen3-VL-Embedding&Reranker系列</a></strong></td>
       <td>Qwen3-VL-Embedding-2B</td>
       <td>transformers==4.57.1</td>
       <td>√</td>
+      <td>-</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -1204,6 +1209,7 @@ msmodelslim quant --model_path ${MODEL_PATH} --save_path ${SAVE_PATH} --device n
       <td>-</td>
       <td>-</td>
     <td>-</td>
+      <td>-</td>
     </tr>
     <tr>
       <td>Qwen3-VL-Reranker-2B</td>
@@ -1215,6 +1221,7 @@ msmodelslim quant --model_path ${MODEL_PATH} --save_path ${SAVE_PATH} --device n
       <td>-</td>
       <td>-</td>
     <td>-</td>
+      <td>-</td>
     </tr>
     <tr>
       <td>Qwen3-VL-Reranker-8B</td>
@@ -1226,12 +1233,14 @@ msmodelslim quant --model_path ${MODEL_PATH} --save_path ${SAVE_PATH} --device n
       <td>-</td>
       <td>-</td>
     <td>-</td>
+      <td>-</td>
     </tr>
     <tr>
       <td rowspan="1"><strong><a href="../../../../example/multimodal_vlm/Qwen3-VL-MoE/README.md">Qwen3-VL-MoE系列</a></strong></td>
       <td>Qwen3-VL-235B-A22B</td>
       <td>transformers==4.57.1, flax</td>
       <td>√(一键量化)</td>
+      <td>-</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -1249,6 +1258,7 @@ msmodelslim quant --model_path ${MODEL_PATH} --save_path ${SAVE_PATH} --device n
       <td>-</td>
       <td>-</td>
       <td>-</td>
+      <td>-</td>
     <td>-</td>
     </tr>
     <tr>
@@ -1261,12 +1271,14 @@ msmodelslim quant --model_path ${MODEL_PATH} --save_path ${SAVE_PATH} --device n
       <td>-</td>
       <td>-</td>
     <td>-</td>
+      <td>-</td>
     </tr>
     <tr>
       <td rowspan="1"><strong><a href="../../../../example/multimodal_vlm/Gemma4/README.md">Gemma4系列</a></strong></td>
       <td>gemma-4-31B-it</td>
       <td>transformers==5.5.3</td>
       <td>√(一键量化，仅vLLM-Ascend支持；另见 README：MXFP8/MXFP4 混合，一键量化 w4a4)</td>
+      <td>-</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -1284,6 +1296,7 @@ msmodelslim quant --model_path ${MODEL_PATH} --save_path ${SAVE_PATH} --device n
       <td>-</td>
       <td>-</td>
       <td>-</td>
+      <td>-</td>
     <td>-</td>
     </tr>
     <tr>
@@ -1296,12 +1309,14 @@ msmodelslim quant --model_path ${MODEL_PATH} --save_path ${SAVE_PATH} --device n
       <td>-</td>
       <td>-</td>
     <td>-</td>
+      <td>-</td>
     </tr>
     <tr>
       <td rowspan="1"><strong><a href="../../../../example/multimodal_vlm/Qwen2.5-Omni/README.md">Qwen2.5-Omni系列</a></strong></td>
       <td>Qwen2.5-Omni-7B</td>
       <td>transformers==4.57.3</td>
       <td>√</td>
+      <td>-</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -1319,6 +1334,7 @@ msmodelslim quant --model_path ${MODEL_PATH} --save_path ${SAVE_PATH} --device n
       <td>-</td>
       <td>-</td>
       <td>-</td>
+      <td>-</td>
     <td>-</td>
     </tr>
     <tr>
@@ -1331,12 +1347,14 @@ msmodelslim quant --model_path ${MODEL_PATH} --save_path ${SAVE_PATH} --device n
       <td>-</td>
       <td>-</td>
     <td>-</td>
+      <td>-</td>
     </tr>
     <tr>
       <td rowspan="1"><strong><a href="../../../../example/multimodal_vlm/Qwen-VL/README.md">Qwen-VL系列</a></strong></td>
       <td>Qwen-VL</td>
       <td>transformers-stream-generator</td>
       <td>√</td>
+      <td>-</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -1354,6 +1372,7 @@ msmodelslim quant --model_path ${MODEL_PATH} --save_path ${SAVE_PATH} --device n
       <td>-</td>
       <td>-</td>
       <td>-</td>
+      <td>-</td>
     <td>-</td>
     </tr>
     <tr>
@@ -1366,12 +1385,14 @@ msmodelslim quant --model_path ${MODEL_PATH} --save_path ${SAVE_PATH} --device n
       <td>-</td>
       <td>-</td>
     <td>-</td>
+      <td>-</td>
     </tr>
     <tr>
       <td rowspan="1"><strong><a href="../../../../example/multimodal_vlm/LLaVA/README.md">LLaVA系列</a></strong></td>
       <td>LLaVA-1.5-7B</td>
       <td>transformers==4.37.2</td>
       <td>√</td>
+      <td>-</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -1389,6 +1410,7 @@ msmodelslim quant --model_path ${MODEL_PATH} --save_path ${SAVE_PATH} --device n
       <td>-</td>
       <td>-</td>
       <td>-</td>
+      <td>-</td>
     <td>-</td>
     </tr>
     <tr>
@@ -1396,6 +1418,7 @@ msmodelslim quant --model_path ${MODEL_PATH} --save_path ${SAVE_PATH} --device n
       <td>GLM-4.6V</td>
       <td>transformers==5.0.0rc0</td>
       <td>√</td>
+      <td>-</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -1413,6 +1436,7 @@ msmodelslim quant --model_path ${MODEL_PATH} --save_path ${SAVE_PATH} --device n
       <td>√</td>
       <td>-</td>
       <td>-</td>
+      <td>-</td>
     <td>-</td>
     </tr>
     <tr>
@@ -1423,6 +1447,7 @@ msmodelslim quant --model_path ${MODEL_PATH} --save_path ${SAVE_PATH} --device n
       <td>-</td>
       <td>-</td>
       <td>√</td>
+      <td>-</td>
       <td>-</td>
       <td>√</td>
     <td>-</td>
@@ -1437,6 +1462,7 @@ msmodelslim quant --model_path ${MODEL_PATH} --save_path ${SAVE_PATH} --device n
       <td>√(一键量化)<sup>3</sup></td>
       <td>√(一键量化)</td>
       <td>-</td>
+      <td>-</td>
     <td>-</td>
     </tr>
     <tr>
@@ -1449,13 +1475,27 @@ msmodelslim quant --model_path ${MODEL_PATH} --save_path ${SAVE_PATH} --device n
       <td>√(一键量化)<sup>3</sup></td>
       <td>-</td>
       <td>-</td>
+      <td>-</td>
     <td>-</td>
+    </tr>
+    <tr>
+      <td rowspan="1"><strong><a href="../../../../example/multimodal_vlm/Mistral-Large-4/README.md">Mistral-Large-4</a></strong></td>
+      <td>Mistral-Large-4-1T-A52B</td>
+      <td>transformers&gt;=5.21.0.dev0</td>
+      <td>-</td>
+      <td>√</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>√</td>
+      <td>-</td>
     </tr>
     <tr>
       <td rowspan="1"><strong><a href="../../../../example/multimodal_vlm/InternVL3_5/README.md">InternVL3_5系列</a></strong></td>
       <td>InternVL3_5-38B</td>
       <td>transformers==4.57.6</td>
       <td>√</td>
+      <td>-</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -1473,6 +1513,7 @@ msmodelslim quant --model_path ${MODEL_PATH} --save_path ${SAVE_PATH} --device n
       <td>-</td>
       <td>-</td>
       <td>-</td>
+      <td>-</td>
     <td>-</td>
     </tr>
     <tr>
@@ -1480,6 +1521,7 @@ msmodelslim quant --model_path ${MODEL_PATH} --save_path ${SAVE_PATH} --device n
       <td>gemma-4-26B-A4B-it</td>
       <td>transformers==5.5.3</td>
       <td>√（另见 README：MXFP8/MXFP4 混合，一键量化 w4a4）</td>
+      <td>-</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -1497,6 +1539,7 @@ msmodelslim quant --model_path ${MODEL_PATH} --save_path ${SAVE_PATH} --device n
       <td>-</td>
       <td>-</td>
       <td>-</td>
+      <td>-</td>
     <td>-</td>
     </tr>
     <tr>
@@ -1509,6 +1552,7 @@ msmodelslim quant --model_path ${MODEL_PATH} --save_path ${SAVE_PATH} --device n
       <td>-</td>
       <td>-</td>
     <td>-</td>
+      <td>-</td>
     </tr>
     <tr>
       <td rowspan="1"><strong><a href="../../../../example/multimodal_vlm/Step-3.7-Flash/README.md">Step-3.7-Flash系列</a></strong></td>
@@ -1520,12 +1564,28 @@ msmodelslim quant --model_path ${MODEL_PATH} --save_path ${SAVE_PATH} --device n
       <td>-</td>
       <td>-</td>
       <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
     <tr>
-      <td rowspan="8"><strong><a href="../../../../example/multimodal_sd/README.md">多模态生成模型</a></strong></td>
+      <td rowspan="1"><strong><a href="../../../../example/multimodal_vlm/Step-5-Preview/README.md">Step-5-Preview系列</a></strong></td>
+      <td>Step-5-Preview</td>
+      <td>transformers==5.19.0</td>
+      <td>√(一键量化)</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>√(一键量化)</td>
+      <td>-</td>
+      <td>-</td>
+    </tr>
+    <tr>
+      <td rowspan="9"><strong><a href="../../../../example/multimodal_sd/README.md">多模态生成模型</a></strong></td>
       <td>SD3-Medium</td>
       <td>diffusers</td>
       <td>√</td>
+      <td>-</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -1543,6 +1603,7 @@ msmodelslim quant --model_path ${MODEL_PATH} --save_path ${SAVE_PATH} --device n
       <td>-</td>
       <td>-</td>
     <td>-</td>
+      <td>-</td>
     </tr>
     <tr>
       <td>FLUX.1-dev</td>
@@ -1554,6 +1615,7 @@ msmodelslim quant --model_path ${MODEL_PATH} --save_path ${SAVE_PATH} --device n
       <td>-</td>
       <td>-</td>
     <td>-</td>
+      <td>-</td>
     </tr>
     <tr>
       <td>HunyuanVideo</td>
@@ -1565,6 +1627,7 @@ msmodelslim quant --model_path ${MODEL_PATH} --save_path ${SAVE_PATH} --device n
       <td>-</td>
       <td>-</td>
     <td>-</td>
+      <td>-</td>
     </tr>
     <tr>
       <td>Wan2.1</td>
@@ -1576,12 +1639,14 @@ msmodelslim quant --model_path ${MODEL_PATH} --save_path ${SAVE_PATH} --device n
       <td>-</td>
       <td>-</td>
     <td>-</td>
+      <td>-</td>
     </tr>
     <tr>
       <td>Wan2.2</td>
       <td>-</td>
       <td>-</td>
       <td>√(一键量化)</td>
+      <td>-</td>
       <td>-</td>
       <td>-</td>
       <td>-</td>
@@ -1597,7 +1662,19 @@ msmodelslim quant --model_path ${MODEL_PATH} --save_path ${SAVE_PATH} --device n
       <td>-</td>
       <td>-</td>
       <td>-</td>
+      <td>-</td>
       <td>√(一键量化)</td>
+    </tr>
+    <tr>
+      <td>Qwen-Image-2.1</td>
+      <td>transformers==4.57.1, diffusers&gt;=0.42.0</td>
+      <td>-</td>
+      <td>√(一键量化，DiT W8A8F8)</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
+      <td>-</td>
     </tr>
     <tr>
       <td>MiniMax-H3</td>
@@ -1617,7 +1694,7 @@ msmodelslim quant --model_path ${MODEL_PATH} --save_path ${SAVE_PATH} --device n
 **注释说明：**
 
 - <sup>1</sup> 压缩后配合Atlas 推理系列产品解压缩特性更佳；仅MindIE支持稀疏量化模式。
-- <sup>2</sup> 其中FLUX.1-dev、HunyuanVideo、Wan2.2、Qwen-Image-Edit-2509支持[MXFP量化](https://www.opencompute.org/documents/ocp-microscaling-formats-mx-v1-0-spec-final-pdf)。
+- <sup>2</sup> 其中FLUX.1-dev、HunyuanVideo、Wan2.2、Qwen-Image-Edit-2509、Qwen-Image-2.1支持[MXFP量化](https://www.opencompute.org/documents/ocp-microscaling-formats-mx-v1-0-spec-final-pdf)。
 - <sup>3</sup> Kimi-K3、Kimi-K3.1-Pro的w4a8含INT与MXFP两套实践（共用`quant_type=w4a8`）；MXFP需额外指定`--tags vLLM-Ascend Ascend_950`，详见[Kimi-K3量化案例](../../../../example/multimodal_vlm/Kimi-K3/README.md)与[Kimi-K3.1-Pro量化案例](../../../../example/multimodal_vlm/Kimi-K3.1/README.md)。
 - <sup>4</sup> Qwen3.6-35B-A3B 的 w8a8c8 为混合精度方案：线性层 MXFP8（W8A8）、路由专家 MXFP4（W4A4）、Attention 采用 FA3 量化（Q/K MXFP8 per-block 动态 + V MXFP8 per-channel 静态），并含 KV Cache 量化；当前仅适配 vLLM-Ascend + Ascend_950，量化时需指定 `--tags vLLM-Ascend Ascend_950`，详见[Qwen3.5 量化说明](../../../../example/Qwen3_5/README.md)。
 - <sup>5</sup> MiniMax-H3采用分组件混合量化，INT实践默认通过`--model_type MiniMax-H3`配合`--quant_type w4a4`匹配（验证场景vLLM-Ascend + Atlas_A3_Inference）；MXFP实践使用`--quant_type w4a4f8`，需额外指定`--tags vLLM-Ascend Ascend_950`（验证场景vLLM-Ascend + Ascend_950）。也可通过`--config`指定`lab_practice/minimax_h3/`下的配置，详见[MiniMax-H3量化示例](../../../../example/multimodal_sd/MiniMax-H3/README.md)。
