@@ -136,10 +136,10 @@ ONNX是业内目前比较主流的模型格式，广泛用于模型交流及部�
    | ----------------- | ------------------------------------------------------------ |
    | aic_mte1_time(us) | 代表MTE1类型指令（L1->L0A/L0B搬运类指令）耗时，不包括搬运等待时间。 |
    | aic_mte1_ratio    | 代表MTE1类型指令（L1->L0A/L0B搬运类指令）的cycle数在total cycle数中的占用比。 |
-   | aic_mte2_time(us) | 代表MTE2类型指令（GM->AICORE搬运类指令）耗时。               |
-   | aic_mte2_ratio    | 代表MTE2类型指令（GM->AICORE搬运类指令）的cycle数在total cycle数中的占用比。 |
-   | aic_mte3_time(us) | 代表MTE3类型指令（AICORE->GM搬运类指令）耗时。               |
-   | aic_mte3_ratio    | 代表MTE3类型指令（AICORE->GM搬运类指令）的cycle数在total cycle数中的占用比。 |
+   | aic_mte2_time(us) | 代表MTE2类型指令（GM->AI Core搬运类指令）耗时。               |
+   | aic_mte2_ratio    | 代表MTE2类型指令（GM->AI Core搬运类指令）的cycle数在total cycle数中的占用比。 |
+   | aic_mte3_time(us) | 代表MTE3类型指令（AI Core->GM搬运类指令）耗时。               |
+   | aic_mte3_ratio    | 代表MTE3类型指令（AI Core->GM搬运类指令）的cycle数在total cycle数中的占用比。 |
 
 ### ATC转换日志分析
 

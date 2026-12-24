@@ -25,8 +25,10 @@
 
 ## 3. 安装
 
+当前最新版本为预发布版本（如 `26.3.0b1`），请使用 `--pre` 安装最新预发布版本；不使用 `--pre` 时 pip 会跳过预发布版本并安装旧版。详情参见 [《msOpModeling 安装指南》](../install_guide/msopmodeling_install_guide.md)。
+
 ```shell
-pip install msopmodeling -i https://mirrors.aliyun.com/pypi/simple/
+pip install --pre msopmodeling -i https://mirrors.aliyun.com/pypi/simple/
 ```
 
 安装后验证：
@@ -73,24 +75,24 @@ GEMM 等模型包含随机搜索，重复配置共享首次成功搜索结果；
 | `output_precision` | list[string] | 是 | 各输出 Tensor 的数据类型 |
 | `core_num` | int | 否 | 指定 AIC 核数；AIV 按芯片 AIV:AIC 比例换算；默认取芯片最大核数 |
 
-`core_num` 表示 AIC 核数，AIV 核数由芯片拓扑决定：910B1 与 950PR_9579 的 AIV:AIC 为 2:1，`core_num: 24` 对应 AIC 24、AIV 48；AIV 与 AIC 等量的芯片对应两者相等。显式 `aic_core_num` / `aiv_core_num` 优先于该换算。
+`core_num` 表示 AIC 核数，AIV 核数由芯片拓扑决定，可能为 AIC 核数的 2 倍或与 AIC 核数相等。显式 `aic_core_num` / `aiv_core_num` 优先于该换算。
 
-核数必须为正整数。超过芯片对应规格时，工具在 stderr 告警并按芯片上限计算；仅有告警不会导致退出失败。使用 shape/precision 字段时，输入与输出分别检查，每个张量必须有一项对应的精度。
+核数必须为正整数。超过芯片对应规格时，工具在 stdout 告警并按芯片上限计算；仅有告警不会导致退出失败。使用 shape/precision 字段时，输入与输出分别检查，每个张量必须有一项对应的精度。
 
 **支持的数据类型：** `FLOAT`、`FLOAT16`、`BF16`、`INT8`、`INT32`、`INT64`
 
-**支持的芯片型号（用于 `-s` 参数）：**
+**支持的芯片系列（用于 `-s` 参数）：**
 
-`-s` 的可选型号由 `ArchName` 枚举定义，每个型号对应 `arc_config/<soc>/<soc>.yaml` 硬件配置。当前支持以下型号：
+`-s` 的可选型号由内置硬件配置决定，每个型号对应 `arc_config/<soc>/<soc>.yaml` 硬件配置，具体型号可通过 `msopmodeling -h` 查看。当前支持以下系列：
 
-| 系列 | 型号 |
-|------|------|
-| 昇腾 910 系列 | `910B1` |
-| A5 系列 | `950PR_9579` |
+| 系列 |
+|------|
+| A2 |
+| A5 |
 
-`910C` 是 `910B1` 的命令行别名。新增内置 SoC 时，需要同时更新 `src/msopmodeling/_internal/core/arch/names.py` 中的 `ArchName` 和对应硬件配置；仅增加配置文件不会自动成为命令行可选型号。
+如需使用 A3 系列，请使用 A2 当前支持的型号。
 
-`-s` 选择用于预测的硬件配置，包括带宽、算力和核数等参数，并覆盖输入 JSON 中各算子的 `accelerator`。JSON 性能预测时可以省略 `-s`，但此时各项需提供 `accelerator` 硬件配置；CSV 预测必须指定 `-s`。工具按硬件配置的 `arch_family` 和当前建模模式检查算子支持范围，不支持的项记录错误，后续项继续执行。可先使用第 5.1 节的命令查询清单。
+`-s` 选择用于预测的硬件配置，包括带宽、算力和核数等参数，并覆盖输入 JSON 中各算子的 `accelerator`。JSON 性能预测时可以省略 `-s`，但此时输入的 JSON 里需配置字段 `accelerator` 的值；CSV 预测必须指定 `-s`。工具按硬件配置的 `arch_family` 和当前建模模式检查算子支持范围，不支持的项记录错误，后续项继续执行。可先使用第 5.1 节的命令查询清单。
 
 
 ### 4.2 示例一：理论极限模式（Add 算子）
@@ -165,18 +167,20 @@ GEMM 等模型包含随机搜索，重复配置共享首次成功搜索结果；
 
 ## 5. 运行
 
+以下示例中的 `<soc-type>` 请替换为实际支持的 SoC 型号，可用值可通过 `msopmodeling -h` 查看。
+
 ```shell
-# 理论极限模式，针对 910B1 芯片，结果写入 msopmodeling_output_{time}/
-msopmodeling theo -i input_theo.json -s 910B1
+# 理论极限模式，结果写入 msopmodeling_output_{time}/
+msopmodeling theo -i input_theo.json -s <soc-type>
 
 # 工程可达模式，结果写入 result_dir/
-msopmodeling eng -i input_eng.json -s 910B1 -o result_dir
+msopmodeling eng -i input_eng.json -s <soc-type> -o result_dir
 
 # profiler op_summary CSV，仅支持 theo，必须指定 -s
-msopmodeling theo -i op_summary.csv -s 910B1 -o result_op_summary
+msopmodeling theo -i op_summary.csv -s <soc-type> -o result_op_summary
 
 # profiler kernel_details CSV，仅支持 theo，必须指定 -s
-msopmodeling theo -i kernel_details.csv -s 910B1 -o result_kernel_details
+msopmodeling theo -i kernel_details.csv -s <soc-type> -o result_kernel_details
 ```
 
 **完整参数说明：**
@@ -186,18 +190,19 @@ msopmodeling theo -i kernel_details.csv -s 910B1 -o result_kernel_details
 | `theo` / `eng` | 是  | 指定整个批次的建模模式 |
 | `list` | 否  | 指定时查询算子清单；省略时执行性能预测 |
 | `-i / --input` | 预测时必填 | 输入文件路径，按内容识别 JSON 数组、`op_summary` CSV 或 `kernel_details` CSV，与文件名无关；CSV 仅支持 `theo`；`list` 不接受此参数 |
-| `-o / --output` | 否  | 输出目录，默认在当前工作目录下使用 `msopmodeling_output_{time}`，`time` 为本地时间 `YYYYMMDDHHMMSS`；不存在时自动创建，已存在时直接复用 |
-| `-s / --soc-type` | 清单查询、CSV 预测时必填 | 选择 `ArchName` 中的芯片型号，如 `910B1`、`950PR_9579`；JSON 预测时省略则要求每条输入提供 `accelerator` |
-| `-v / --verbose` | 否  | 将 stderr 日志级别从默认 INFO 调为 DEBUG；日志格式为 `YYYY-MM-DD HH:MM:SS [级别] 消息`，`list` 和版本信息仍写 stdout |
+| `-o / --output` | 否  | 输出目录；`theo` 只写入 `result.json`，`eng` 还会写入与结果键同名的交付件目录；默认在当前工作目录下使用 `msopmodeling_output_{time}`，`time` 为本地时间 `YYYYMMDDHHMMSS`；不存在时自动创建，已存在时直接复用；`list` 不接受此参数 |
+| `-s / --soc-type` | 清单查询、CSV 预测时必填 | 可选值可通过 `msopmodeling -h` 查看；JSON 预测时省略则输入的 JSON 里需配置字段 `accelerator` 的值 |
+| `-v / --verbose` | 否  | 将日志级别从默认 INFO 调为 DEBUG；日志格式为 `YYYY-MM-DD HH:MM:SS [级别] 消息`。ERROR 及以上写 stderr，其余级别写 stdout；`list` 和版本信息同样写 stdout |
+| `-h / --help` | 否  | 显示帮助信息并退出 |
+| `-V / --version` | 否  | 显示版本和构建信息并退出（全局命令可用） |
 
 THEO 支持通过 Python 接口直接评估 PyTorch 参考实现。传入算子函数和样例张量即可预测理论极限时延，详见 [PyTorch 算子理论极限预测](pytorch_roofline.md)。THEO 的 Tile DSL 和 Triton TTIR 输入已弃用。
 
 ### 5.1 查看算子清单
 
 ```shell
-msopmodeling theo list -s 910B1
-msopmodeling eng  list -s 910B1
-msopmodeling eng  list -s 950PR_9579
+msopmodeling theo list -s <soc-type>
+msopmodeling eng  list -s <soc-type>
 ```
 
 输出包含建模模式、SoC、架构族和按注册支持范围过滤的算子，以及供 JSON `op_name` 使用的别名。同一算子在 `theo`、`eng` 模式下的支持范围可能不同。`list` 不接受 `-i`、`-o`，不执行预测、不写输出文件，`-s` 必填。
@@ -280,7 +285,7 @@ result_dir/
     "op_type": "AIC",
     "aic_core_num": 24,
     "aiv_core_num": 48,
-    "architecture": "910B1",
+    "architecture": "<soc-type>",
     "clock_freq_mhz": 1850
   }
 }
@@ -307,7 +312,7 @@ JSON 和 CSV 失败项均保留 `error`（可读原因）和 `error_type`（机�
 
 不支持的算子、无效形状、缺少必需属性和预测失败等行级问题均不会中断后续行。所有行处理结束后，终端按错误类别分组汇总错误，便于集中排查；成功结果和错误记录都会写入 `result.json`。
 
-JSON 或 CSV 存在单项失败时，工具先保存成功与失败记录，再返回 `1`。文件无法读取、输入格式无法识别或全局 `-s` 的值不受支持等批次级错误也返回 `1`。未知选项、缺少选项值等命令行语法错误仍返回 `2`。芯片选择、输出目录和批次汇总等运行信息以 INFO 写入 stderr。`warnings` 按建模工具实际发出的 WARNING 条数计算（同一算子的 AIC、AIV 均超限计两条）。输入校验和 tiling 校验错误不打印栈。对带底层异常的预测失败及未预期的内部错误，只有 `-v` 才在 stderr 输出调试栈。
+JSON 或 CSV 存在单项失败时，工具先保存成功与失败记录，再返回 `1`。文件无法读取、输入格式无法识别等批次级错误也返回 `1`。全局 `-s` 的值不受支持、未知选项、缺少选项值等命令行用法错误返回 `2`。芯片选择、输出目录和批次汇总等运行信息以 INFO 写入 stdout，ERROR 及以上写入 stderr。`warnings` 按建模工具实际发出的 WARNING 条数计算（同一算子的 AIC、AIV 均超限计两条）。输入校验和 tiling 校验错误不打印栈。对带底层异常的预测失败及未预期的内部错误，只有 `-v` 才在 stdout 输出调试栈。
 
 ### 6.2 theo 结果字段
 
@@ -330,7 +335,7 @@ JSON 或 CSV 存在单项失败时，工具先保存成功与失败记录，再�
 | `optimization_hints` | 性能优化提示列表。每项包含 `算子性能影响表征`（访存/计算）、`根因` 和 `瓶颈定位结果`；theo 与 eng 都输出，theo 至少包含一条计算/访存占比的瓶颈提示，eng 额外输出小包搬运提示 |
 | `op_type` | 整个算子的核类型：`AIC` 为 Cube，`AIV` 为 Vector，`MIX` 表示两者都有。无法判定时省略；有顶层签名时位于 `inputs` 前 |
 | `aic_core_num`、`aiv_core_num` | `eng` 结果中配置的 AIC / AIV 核数；`theo` 不输出，核数见各 tileop 的 `core_num` |
-| `architecture` | `eng` 结果中的芯片型号，例如 `910B1` |
+| `architecture` | `eng` 结果中的芯片型号 |
 | `clock_freq_mhz` | `eng` 结果中的建模配置频率（MHz），不是硬件实测频率 |
 | `inputs`、`outputs` | 公开签名的输入、输出张量列表，目前由 Add、MatMul 和 FlashAttention 提供 |
 | `theoretical_analysis` | 逐 tileop 的理论建模明细列表，不表示实际启动了多个 kernel |

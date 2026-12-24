@@ -29,7 +29,7 @@ msMonitor 提供指标看板（Metric）和事件时间线（Trace）。通过 M
 
 > [!IMPORTANT]
 >
-> **逐步指标和 Trace 均依赖完整的 MSTX Step 区间。** 使用 PyTorch 原生优化器或其派生类时，训练前设置 `MSMONITOR_USE_DAEMON=1`，`torch_npu` 即可在 `optimizer.step()` 执行后自动标记 Step 边界。此时无需手动添加 Step 打点或调用 `torch_npu.profiler.dynamic_profile.step()`。
+> **逐步指标和 Trace 均依赖完整的 MSTX Step 区间。** 使用 PyTorch 原生优化器或其派生类时，训练前设置 `MSMONITOR_USE_DAEMON=1`，TorchNPU 即可在 `optimizer.step()` 执行后自动标记 Step 边界。此时无需手动添加 Step 打点或调用 `torch_npu.profiler.dynamic_profile.step()`。
 >
 > 从检查点恢复训练时，步号设置及回滚注意事项见[断点续训](msmonitor_output.md#断点续训)。
 >
@@ -196,11 +196,11 @@ msmonitor [OPTIONS] [SUBCOMMAND_ARGS]
 | `--ca-file` | 可选 | 私有 CA 的公共证书路径。省略时使用系统信任库。 |
 | `-f, --follow` | 可选 | 指定后，`msmonitor start` 执行完不返回，终端实时输出 collector 与 processor 两个子进程的日志；`Ctrl+C` 或在另一终端执行 `msmonitor stop` 都会停止这两个进程。不指定时，`msmonitor start` 执行完立即返回。 |
 | `--trace-dir` | 可选 | Trace 导出根目录。未指定时写入 `<output-dir>/<job-id>/trace`，指定后写入 `<trace-dir>/<job-id>`。 |
-| `--trace-steps-per-file` | 可选 | 每个 Rank 的单个 Chrome Trace 文件最多包含的 Step 数，默认 10。设为 0 或 1 时逐步导出。 |
+| `--trace-steps-per-file` | 可选 | 每个 Rank 的单个 Chrome Trace 文件最多包含的 Step 数，默认 `10`。设为 `1` 时，每个 Step 单独生成一份文件。设为 `0` 与设为 `1` 效果相同。 |
 | `--trace-keep-files` | 可选 | 每个 Rank 在本次运行中保留的 Trace 文件数，默认 100。设为 0 时不自动清理。 |
 | `--metric-dir` | 可选 | [本地指标文件](msmonitor_output.md#5-本地指标文件)的导出根目录。省略时写入 `<output-dir>/<job-id>/metric`，指定后写入 `<metric-dir>/<job-id>`。不能与 `--remote-write-url`、`--token-file` 或 `--ca-file` 同时使用。 |
 | `--metric-step-per-file` | 可选 | 每个 Rank 的单个本地指标文件最多包含的 Step 数，默认 10，取正整数。满一批或停止采集时一次写出，设为 1 可逐步导出。 |
-| `--compress` | 可选 | 仅控制 Trace 压缩。默认 `on`，使用 gzip 级别 1，文件后缀为 `.json.gz`。设为 `off` 时后缀为 `.json`。本地指标始终保存为未压缩的 JSONL。 |
+| `--compress` | 可选 | 仅控制 Trace 是否压缩。默认 `on`，使用 gzip 快速压缩（级别固定为 1），文件后缀为 `.json.gz`。设为 `off` 时后缀为 `.json`。本地指标始终保存为未压缩的 JSONL。 |
 
 命令执行后会打印 msmonitor 的 LOGO 和一张结果表格，给出输出目录、日志目录、进程 pid 等关键信息。
 

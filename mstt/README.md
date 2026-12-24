@@ -35,19 +35,20 @@ MindStudio Training Tools（msTT）训练开发工具链，聚焦训练开发中
 
 训练开发工具链提供以下系列化工具：
 
-| 类别 | 工具名称                                                                                      | 功能简介                                               |
-|:--:|:------------------------------------------------------------------------------------------|:---------------------------------------------------|
-| 迁移 | [**msTransplant**](https://gitcode.com/Ascend/mstt/tree/master/msfmktransplt)                                                      | **【分析迁移】** PyTorch 训练脚本一键迁移至昇腾 NPU，支持少量改码或零改码完成迁移。 |
-| 精度 | [**msProbe**](https://gitcode.com/Ascend/msprobe)                                         | **【精度调试】** 昇腾全场景精度工具，用于训练精度调试与问题定位。                |
-| 精度 | [**TensorBoard**](https://gitcode.com/Ascend/msprobe/blob/master/docs/zh/user_guide/accuracy_compare/pytorch_visualization_instruct.md) | **【分级可视】** 分级展示模型结构与精度，支持调试与标杆模型对比以定位精度问题。         |
-| 性能 | [**msProf**](https://gitcode.com/Ascend/msprof)                                           | **【模型调优】** 全场景性能调优底座，采集 CANN 与 NPU 数据，提升设备调优效率。    |
-| 性能 | [**msprof-analyze**](https://gitcode.com/Ascend/msprof-analyze)                           | **【性能分析】** 基于采集数据做性能分析，快速识别性能瓶颈。                   |
-| 性能 | [**msMemScope**](https://gitcode.com/Ascend/msmemscope)                                   | **【内存调优】** 内存调优专用工具：整网级多维度内存采集，支持自动诊断与优化分析。        |
-| 性能 | [**msInsight**](https://gitcode.com/Ascend/msinsight)                                     | **【可视调优】** 可视化性能分析，覆盖系统、算子、服务化等场景，辅助完成性能诊断。        |
-| 性能 | [**Tinker**](https://gitcode.com/Ascend/mstt/tree/master/profiler/tinker)                 | **【并行寻优】** 大模型并行策略自动寻优：按训练脚本做单节点 NPU 测评并推荐高性能并行方案。 |
-| 性能 | [**bind_core**](https://gitcode.com/Ascend/mstt/tree/master/profiler/affinity_cpu_bind)   | **【一键绑核】** CPU绑核工具，无需侵入修改工程即可按CPU亲和性策略绑核。       |
-| 性能 | [**msPTI**](https://gitcode.com/Ascend/mspti)                                             | **【性能剖析】** 面向昇腾的Profiling API，可据此开发NPU应用性能分析工具。 |
-| 监控 | [**msMonitor**](https://gitcode.com/Ascend/msmonitor)                                     | **【在线监控】** 一站式监控，支持落盘与在线采集，面向集群的监测与问题定位。           |
+|  类别  | 工具名称                                                     | 功能简介                                                     |
+| :----: | :----------------------------------------------------------- | :----------------------------------------------------------- |
+|  迁移  | [**msTransplant**](https://gitcode.com/Ascend/mstt/tree/master/msfmktransplt) | **【分析迁移】** PyTorch 训练脚本一键迁移至昇腾 NPU，支持少量改码或零改码完成迁移。 |
+|  精度  | [**msProbe**](https://gitcode.com/Ascend/msprobe/tree/master) | **【精度调试】** 昇腾全场景精度工具，用于训练精度调试与问题定位。 |
+|  精度  | [**TensorBoard**](https://gitcode.com/Ascend/msprobe/blob/master/docs/zh/user_guide/accuracy_compare/pytorch_visualization_instruct.md) | **【分级可视】** 分级展示模型结构与精度，支持调试与标杆模型对比以定位精度问题。 |
+|  性能  | [**msProf**](https://gitcode.com/Ascend/msprof/tree/master)  | **【模型调优】** 全场景性能调优底座，采集 CANN 与 NPU 数据，提升设备调优效率。 |
+|  性能  | [**msprof-analyze**](https://gitcode.com/Ascend/msprof-analyze/tree/master) | **【性能分析】** 基于采集数据做性能分析，快速识别性能瓶颈。  |
+|  性能  | [**msMemScope**](https://gitcode.com/Ascend/msmemscope/tree/master) | **【内存调优】** 内存调优专用工具：整网级多维度内存采集，支持自动诊断与优化分析。 |
+|  性能  | [**msInsight**](https://gitcode.com/Ascend/msinsight/tree/master) | **【可视调优】** 可视化性能分析，覆盖系统、算子、服务化等场景，辅助完成性能诊断。 |
+|  性能  | [**Tinker**](https://gitcode.com/Ascend/mstt/tree/master/profiler/tinker) | **【并行寻优】** 大模型并行策略自动寻优：按训练脚本做单节点 NPU 测评并推荐高性能并行方案。 |
+|  性能  | [**bind_core**](https://gitcode.com/Ascend/mstt/tree/master/profiler/affinity_cpu_bind) | **【一键绑核】** CPU绑核工具，无需侵入修改工程即可按CPU亲和性策略绑核。 |
+|  性能  | [**msPTI**](https://gitcode.com/Ascend/mspti/tree/master)    | **【性能剖析】** 面向昇腾的Profiling API，可据此开发NPU应用性能分析工具。 |
+|  监控  | [**msMonitor**](https://gitcode.com/Ascend/msmonitor/tree/master) | **【在线监控】** 一站式监控，支持落盘与在线采集，面向集群的监测与问题定位。 |
+| 智能体 | [**msAgent**](https://gitcode.com/Ascend/msagent/tree/master) | **【调试调优】** 在性能调优、精度分析、模型量化、算子优化、文档体验与代码审查等任务中更快定位问题并形成可执行建议。 |
 
 ## 🚀 快速入门
 

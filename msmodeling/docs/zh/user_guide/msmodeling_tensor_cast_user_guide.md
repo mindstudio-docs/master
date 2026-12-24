@@ -98,6 +98,10 @@ TensorCast 支持通过 `--speculative-method {dflash,dspark}` 启用 DFlash 或
 
 > 补充：MTP 建议优先使用统一接口 `--speculative-method mtp --num-speculative-tokens N`（与原有 `--num-mtp-tokens` 语义等价）。旧入口 `--num-mtp-tokens` 与新入口 `--speculative-method` / `--num-speculative-tokens` 不可混用；选用 `mtp` 时必须同时配置 `--num-speculative-tokens`。原有 `--num-mtp-tokens` 目前仍可单独兼容使用，后续版本将逐步弃用。新入口 `--speculative-method` 取值为 `{mtp,dflash,dspark}`。
 
+**仅限 Python 的 `MtpConfig`：** `num_mtp_layers` 指物理层数。逻辑步数 N（`num_speculative_tokens`）默认等于物理层数。N 大于 0 时至少需要一层，步数超过层数时按顺序循环使用。显式设置 N 为 0 时，每个请求只返回一个目标 token，不生成草稿。这不改变 CLI 中 `--num-mtp-tokens 0` 关闭 MTP 的行为。
+
+N 大于 0 时，完整验证窗口为每个 Decode 请求的最后 N+1 行。纯 Decode 批次中任一请求不足 N+1 行时，整批按普通方式采样。混合批次中每个 Prefill 请求取末行，每个 Decode 请求必须有完整窗口。
+
 **示例（Decode、DFlash）：**
 
 ```bash
@@ -435,6 +439,8 @@ A5 的 `W4A8_MXFP` 使用 MXFP4 权重、动态 MXFP8 E4M3 激活，两侧每 32
 
 对于 VL 模型，可同时设置 `--image-batch-size`、`--image-height` 和 `--image-width` 来描述输入图像数量与分辨率；纯文本模型可省略这些参数。
 
+**`--compile` 的常量折叠：** 即使输入为常量，常量折叠也不会把以下运行时通信替换为常量：`all_gather`、`all_reduce`、`all_to_all`、`reduce_scatter`、`pp_sp_all_gather`、`moe_allgather_comm`、`pipeline_send_recv` 和 `kv_offload_transfer`。未使用的输出仍可能被移除；该规则不保证端到端计费。
+
 运行 `python -m cli.inference.text_generate --help` 查看详情。
 
 #### 导出和覆盖 Roofline 算子利用率
@@ -463,6 +469,8 @@ python -m cli.inference.text_generate tests/assets/model_config/qwen3_dense_0_6b
 ```
 
 文件名可自定义，输入和输出路径须不同。去掉 `--export-op-efficiency` 即只导入重算。从终端的 `Operator efficiency overrides` 查看生效情况，比较重算前后的 `[analytic] Execution time`，并对照两份工作簿中的 `Duration(us)` 查看算子耗时变化。
+
+可在工作簿旁放置同名 JSON，文件名为工作簿完整文件名加 `.json`，例如 `forward-tuned.xlsx.json`。覆盖值已包含静态成本时使用 `{"includes_static_cost": true}`，无 JSON 文件时也采用此口径。若覆盖值只包含动态耗时，则使用 `{"includes_static_cost": false}`，由解析模型补计设备调度和网络启动开销。对已校准的融合 Linear/AllReduce 或 Dispatch/FFN/Combine 算子，只计一次融合算子启动，并保留各通信阶段的网络启动开销。未命中适用覆盖值的算子仍按默认口径计费。`text_generate` 和 `throughput_optimizer` 导出时均会写出记录成本口径的 JSON；移动或重新导入工作簿时请保留该文件。
 
 #### 实践案例与结果分析
 

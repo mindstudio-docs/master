@@ -23,8 +23,16 @@
 ### 3.1 安装命令
 
 ```shell
-pip install msopmodeling -i https://mirrors.aliyun.com/pypi/simple/
+pip install --pre msopmodeling -i https://mirrors.aliyun.com/pypi/simple/
 ```
+
+后续升级时，执行：
+
+```shell
+pip install --pre --upgrade msopmodeling -i https://mirrors.aliyun.com/pypi/simple/
+```
+
+如需从源码安装或进行开发者调试，请参见第 4 节。
 
 ### 3.2 验证安装
 
@@ -99,7 +107,7 @@ python --version
 
 **解决方案：** 使用国内镜像源加速：
 ```shell
-pip install msopmodeling -i https://mirrors.aliyun.com/pypi/simple/
+pip install --pre msopmodeling -i https://mirrors.aliyun.com/pypi/simple/
 # 其他可选镜像：
 # -i https://pypi.tuna.tsinghua.edu.cn/simple/
 # -i https://pypi.mirrors.ustc.edu.cn/simple/

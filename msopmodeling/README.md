@@ -1,7 +1,6 @@
 <h1 align="center">MindStudio-Ops-Modeling</h1>
 
 <div align="center">
-<h2>昇腾 AI 算子性能建模工具</h2>
 
  [![Powered by TileSim](https://img.shields.io/badge/Powered%20by-TileSim-blue)](./README.md)
  [![Ascend](https://img.shields.io/badge/Community-MindStudio-blue.svg)](https://www.hiascend.com/developer/software/mindstudio)
@@ -47,6 +46,16 @@ MindStudio-Ops-Modeling（msOpModeling）算子性能建模工具，基于 **Til
 工具的详细使用方法，请参见 [《msOpModeling 使用指南》](docs/zh/user_guide/msopmodeling_user_guide.md)。
 
 通过 Python 函数预测自定义 PyTorch 算子的理论极限时延，请参见 [《PyTorch 算子理论极限预测》](docs/zh/user_guide/pytorch_roofline.md)。
+
+## 🌌 智能检索
+
+为提升文档查阅效率，我们提供多种高效检索方式：
+
+🔹 [AI 问答（DeepWiki）](https://deepwiki.com/mindstudio-docs/master)：自然语言问答，快速把握项目架构与模块关系。
+
+🔹 [AI 问答（ZRead）](https://zread.ai/mindstudio-docs/master)：中文问答体验更优，精准定位功能用法与细节。
+
+🔹 [精确搜索（ReadTheDocs）](https://mindstudio-operator-tools-docs.readthedocs.io/zh-cn/latest/)：关键词全文检索，直达接口、参数与报错等信息。
 
 ## 🧑‍💻 开发指南
 

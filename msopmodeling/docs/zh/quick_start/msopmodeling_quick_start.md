@@ -16,8 +16,10 @@
 
 ## 3. 安装
 
+当前最新版本为预发布版本（如 `26.3.0b1`），请使用 `--pre` 安装最新预发布版本；不使用 `--pre` 时 pip 会跳过预发布版本并安装旧版。详情参见 [《msOpModeling 安装指南》](../install_guide/msopmodeling_install_guide.md)。
+
 ```shell
-pip install msopmodeling
+pip install --pre msopmodeling
 ```
 
 > 如果下载速度慢，请按 Ctrl + C 中止，在命令后追加 `-i https://mirrors.aliyun.com/pypi/simple/` 再次执行。
@@ -59,7 +61,7 @@ msopmodeling -V
 | `output_shapes` | list[list[int]] | 是 | 各输出 Tensor 的形状 |
 | `input_precision` | list[string] | 是 | 各输入 Tensor 的数据类型，如 `["FLOAT16", "FLOAT16"]` |
 | `output_precision` | list[string] | 是 | 各输出 Tensor 的数据类型 |
-| `core_num` | int | 否 | 指定 AIC 核数；AIV 按芯片 AIV:AIC 比例换算（910B/950 为 2 倍，AIV 与 AIC 等量时为 1 倍）；默认取芯片最大核数 |
+| `core_num` | int | 否 | 指定 AIC 核数；AIV 按芯片 AIV:AIC 比例换算；默认取芯片最大核数 |
 
 也可以直接使用上述两种 profiler CSV。CSV 形状单元格以分号 `;` 分隔 Tensor，以逗号 `,` 分隔维度；空的 Tensor 片段表示标量 `[]`，不能删除。例如 `;2048,512;` 表示 `[[], [2048, 512], []]`；`N/A` 是无效值，不表示标量。
 
@@ -70,18 +72,20 @@ CSV 使用所选 SoC 的最大核数和模型默认属性，不从 `Block Num` �
 
 ## 5. 运行
 
+以下示例中的 `<soc-type>` 请替换为实际支持的 SoC 型号，可用值可通过 `msopmodeling -h` 查看。
+
 ```shell
 # 理论极限模式，结果写入默认目录 msopmodeling_output_{time}/
-msopmodeling theo -i input.json -s 910B1
+msopmodeling theo -i input.json -s <soc-type>
 
 # 工程可达模式，结果写入 result_dir/
-msopmodeling eng -i input.json -s 910B1 -o result_dir
+msopmodeling eng -i input.json -s <soc-type> -o result_dir
 
 # profiler op_summary CSV，仅支持理论极限模式，必须指定芯片
-msopmodeling theo -i op_summary.csv -s 910B1 -o result_op_summary
+msopmodeling theo -i op_summary.csv -s <soc-type> -o result_op_summary
 
 # profiler kernel_details CSV，同样使用理论极限模式
-msopmodeling theo -i kernel_details.csv -s 910B1 -o result_kernel_details
+msopmodeling theo -i kernel_details.csv -s <soc-type> -o result_kernel_details
 ```
 
 **参数说明：**
@@ -89,17 +93,19 @@ msopmodeling theo -i kernel_details.csv -s 910B1 -o result_kernel_details
 | 参数 | 必填 | 说明 |
 |------|----|------|
 | `theo` / `eng` | 是  | 指定整个批次的建模模式 |
-| `-i / --input` | 是  | 输入文件路径，按内容识别 JSON 数组或上述两种 CSV；CSV 仅支持 `theo` |
-| `-s / --soc-type` | 清单查询、CSV 预测时必填 | 芯片型号由 `ArchName` 定义，如 `910B1`、`950PR_9579`；JSON 预测时可省略，但每条输入必须提供 `accelerator` 配置路径 |
-| `-o / --output` | 否  | 输出目录，默认在当前工作目录下使用 `msopmodeling_output_{time}`，`time` 为本地时间 `YYYYMMDDHHMMSS`；不存在时自动创建，已存在时直接复用 |
+| `list` | 否  | 指定时查询算子清单；省略时执行性能预测 |
+| `-i / --input` | 预测时必填 | 输入文件路径，按内容识别 JSON 数组或上述两种 CSV；CSV 仅支持 `theo`；`list` 不接受此参数 |
+| `-o / --output` | 否  | 输出目录；`theo` 只写入 `result.json`，`eng` 还会写入与结果键同名的交付件目录；默认在当前工作目录下使用 `msopmodeling_output_{time}`，`time` 为本地时间 `YYYYMMDDHHMMSS`；不存在时自动创建，已存在时直接复用；`list` 不接受此参数 |
+| `-s / --soc-type` | 清单查询、CSV 预测时必填 | 可选值可通过 `msopmodeling -h` 查看；JSON 预测时可省略，但输入的 JSON 里需配置字段 `accelerator` 的值 |
 | `-v / --verbose` | 否  | 输出 DEBUG 级别详细日志 |
+| `-h / --help` | 否  | 显示帮助信息并退出 |
+| `-V / --version` | 否  | 显示版本和构建信息并退出（全局命令可用） |
 
 ### 5.1 查看指定模式下的算子清单
 
 ```shell
-msopmodeling theo list -s 910B1
-msopmodeling eng  list -s 910B1
-msopmodeling eng  list -s 950PR_9579
+msopmodeling theo list -s <soc-type>
+msopmodeling eng  list -s <soc-type>
 ```
 
 `list` 按算子注册的架构支持范围查询清单，不接受 `-i`、`-o`，也不会产生输出文件；`-s` 必填。省略 `list` 时执行性能预测。
@@ -123,7 +129,7 @@ result_dir/
 
 CSV 的单行错误不会中断后续行处理。处理结束后，终端按错误类别分组汇总；只要有失败或不支持的行，工具会先保存结果，再以退出码 `1` 结束。文件级错误（如文件无法读取、格式无法识别）则直接终止，不进入逐行容错流程。
 
-以下示例来自第 4 节输入（Add 2048×2048、FLOAT16）在 910B1 上的实际运行结果：
+以下示例来自第 4 节输入（Add 2048×2048、FLOAT16）在 A2 上的实际运行结果：
 
 ```json
 {
@@ -161,7 +167,7 @@ CSV 的单行错误不会中断后续行处理。处理结束后，终端按错�
 }
 ```
 
-顶层 `op_type` 描述整个算子的核类型，值为 `AIC`、`AIV` 或 `MIX`。`theoretical_analysis` 按 tileop 记录理论明细，其中每条记录的 `op_type` 和 `core_num` 分别表示该 tileop 使用的核类型和核数；AIV 条目的 `core_num` 是输入 `core_num` 按芯片拓扑换算后的 AIV 核数（910B/950 为 2 倍）。顶层 `latency` 是汇总后的算子时延。以下为其中一条记录的节选：
+顶层 `op_type` 描述整个算子的核类型，值为 `AIC`、`AIV` 或 `MIX`。`theoretical_analysis` 按 tileop 记录理论明细，其中每条记录的 `op_type` 和 `core_num` 分别表示该 tileop 使用的核类型和核数；AIV 条目的 `core_num` 是输入 `core_num` 按芯片拓扑换算后的 AIV 核数。顶层 `latency` 是汇总后的算子时延。以下为其中一条记录的节选：
 
 ```json
 {

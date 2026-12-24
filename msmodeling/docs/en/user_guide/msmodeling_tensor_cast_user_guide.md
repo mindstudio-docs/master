@@ -98,6 +98,10 @@ TensorCast supports Dflash or DSpark draft speculative decoding simulation throu
 
 > Note: For MTP, you are advised to use the unified interface `--speculative-method mtp --num-speculative-tokens N` (semantically equivalent to the original `--num-mtp-tokens`). The legacy entry point `--num-mtp-tokens` cannot be combined with the new entry points `--speculative-method` and `--num-speculative-tokens`. When you select `mtp`, you must also configure `--num-speculative-tokens`. The original `--num-mtp-tokens` is still supported on its own for compatibility and will be gradually deprecated in later versions. The new entry point `--speculative-method` accepts `{mtp,dflash,dspark}`.
 
+**Python `MtpConfig` only:** `num_mtp_layers` counts physical layers. The logical step count N (`num_speculative_tokens`) defaults to that count. A positive N requires at least one layer. Steps cycle through the layers in order. Setting N explicitly to zero returns one target token per request without generating drafts. The CLI option `--num-mtp-tokens 0` still disables MTP.
+
+For positive N, the full verification window covers the last N+1 rows of each decode request. In a decode-only batch, if any request has fewer rows, the entire batch uses ordinary sampling. In a mixed batch, each prefill request contributes its last row and each decode request must have a full window.
+
 **Example (Decode, Dflash):**
 
 ```bash
@@ -442,6 +446,8 @@ A5's `W4A8_MXFP` uses MXFP4 weights and dynamic MXFP8 E4M3 activations, with one
 
 For VL models, you can set `--image-batch-size`, `--image-height`, and `--image-width` together to describe the number and resolution of the input images. For text-only models, you can omit these parameters.
 
+**Constant folding with `--compile`:** Even with constant inputs, this pass does not replace these runtime communication operations with constants: `all_gather`, `all_reduce`, `all_to_all`, `reduce_scatter`, `pp_sp_all_gather`, `moe_allgather_comm`, `pipeline_send_recv`, and `kv_offload_transfer`. Unused outputs can still be removed. This rule does not guarantee a communication charge in the end-to-end estimate.
+
 Run `python -m cli.inference.text_generate --help` for details.
 
 #### Export and override Roofline operator efficiencies
@@ -470,6 +476,8 @@ python -m cli.inference.text_generate tests/assets/model_config/qwen3_dense_0_6b
 ```
 
 You can choose any workbook names. Use separate input and output paths, and omit `--export-op-efficiency` for import only. Check `Operator efficiency overrides` in the terminal, compare `[analytic] Execution time` across the two runs, and compare `Duration(us)` in the workbooks for individual operators.
+
+An optional JSON sidecar uses the workbook's full filename plus `.json`, for example `forward-tuned.xlsx.json`. Use `{"includes_static_cost": true}` (also the default without a sidecar) when calibrated components already include static cost. Use `{"includes_static_cost": false}` when overrides represent dynamic work only. The analytic model then adds device scheduling and network startup. For a calibrated fused linear/all-reduce or dispatch/FFN/combine op, it charges one fused launch and retains startup for each modeled communication phase. Operators without an applicable override retain their default costs. Both `text_generate` and `throughput_optimizer` export a sidecar with the profile's cost basis. Keep it with the workbook when moving or reloading the file.
 
 #### Practice Cases and Result Analysis
 

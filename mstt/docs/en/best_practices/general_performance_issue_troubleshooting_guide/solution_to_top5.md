@@ -136,10 +136,10 @@ Collect both the ONNX file exported from the model run in the training environme
    | ----------------- | ------------------------------------------------------------ |
    | aic_mte1_time(us) | Represents the time consumed by MTE1-type instructions (L1->L0A/L0B movement instructions), excluding movement wait time. |
    | aic_mte1_ratio    | Represents the proportion of the cycle count of MTE1-type instructions (L1->L0A/L0B movement instructions) in the total cycle count. |
-   | aic_mte2_time(us) | Represents the time consumed by MTE2-type instructions (GM->AICORE movement instructions).               |
-   | aic_mte2_ratio    | Represents the proportion of the cycle count of MTE2-type instructions (GM->AICORE movement instructions) in the total cycle count. |
-   | aic_mte3_time(us) | Represents the time consumed by MTE3-type instructions (AICORE->GM movement instructions).               |
-   | aic_mte3_ratio    | Represents the proportion of the cycle count of MTE3-type instructions (AICORE->GM movement instructions) in the total cycle count. |
+   | aic_mte2_time(us) | Represents the time consumed by MTE2-type instructions (GM->AI Core movement instructions).               |
+   | aic_mte2_ratio    | Represents the proportion of the cycle count of MTE2-type instructions (GM->AI Core movement instructions) in the total cycle count. |
+   | aic_mte3_time(us) | Represents the time consumed by MTE3-type instructions (AI Core->GM movement instructions).               |
+   | aic_mte3_ratio    | Represents the proportion of the cycle count of MTE3-type instructions (AI Core->GM movement instructions) in the total cycle count. |
 
 ### ATC Conversion Log Analysis
 
