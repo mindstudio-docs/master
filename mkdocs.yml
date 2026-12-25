@@ -26,6 +26,7 @@ theme:
         name: 切换至浅色模式
   features:
     - navigation.top          # 回到顶部按钮
+    - navigation.prune        # 只渲染当前分支导航，避免每页嵌入整棵导航树
     - navigation.indexes      # 章节首页
     - search.highlight        # 高亮搜索词
     - search.suggest          # 搜索联想
