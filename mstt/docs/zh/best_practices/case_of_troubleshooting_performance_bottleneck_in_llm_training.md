@@ -183,7 +183,7 @@ HostToDevice的连线通常有两种形态，倾斜和竖直。下图是一个�
 上图是MindStudio Insight通信矩阵可视化界面，可以获取各个通信域下，卡间的带宽、传输大小、链路方式和传输时长情况等信息。
 
 1. 首先查看传输大小，分析在该集合通信中，每张卡的传输量是否存在差异，是否有分配不均的情况。
-2. 其次，再查看传输时长和带宽情况，如果不同卡间的传输时长和带宽数值异常或者差异过大，那都意味着通信域中存在异常链路。
+2. 其次，查看传输时长和带宽情况，如果不同卡间的传输时长和带宽数值异常或者差异过大，那都意味着通信域中存在异常链路。
 
 **通信时长**
 
@@ -193,11 +193,11 @@ HostToDevice的连线通常有两种形态，倾斜和竖直。下图是一个�
 
 **图7** HCCL缩略图
 
-![通信矩阵可视化界面：各通信域内卡间带宽、传输大小、链路方式与传输时长信息](../figures/best_practices/case_of_troubleshooting_performance_bottleneck_in_llm_training/zh-cn_image_0000002535888279.png)
+![HCCL缩略图：所选通信域内各计算卡通信耗时汇总与通信算子相对位置关系](../figures/best_practices/case_of_troubleshooting_performance_bottleneck_in_llm_training/zh-cn_image_0000002535888279.png)
 
 **图8** 通信时长分布图
 
-![通信时长界面的HCCL缩略图：所选通信域中各计算卡耗时汇总与通信算子相对位置关系](../figures/best_practices/case_of_troubleshooting_performance_bottleneck_in_llm_training/zh-cn_image_0000002535808251.png)
+![通信时长分布图：所选通信域内各计算卡同步时间的分布，可看出同步时间最长与最短的卡](../figures/best_practices/case_of_troubleshooting_performance_bottleneck_in_llm_training/zh-cn_image_0000002535808251.png)
 
 上图是一份性能数据中某一个通信域内的通信耗时分析。从通信时长数据中，我们发现3卡的同步时间最长，4卡的同步时间最短，且同步时间差距明显。同步时间较长一般意味着这张卡在等待其它卡，而同步时间较短一般意味着其它卡在等待这张卡，据此可以初步定界出3卡是快卡，4卡是慢卡。
 
@@ -217,7 +217,7 @@ HostToDevice的连线通常有两种形态，倾斜和竖直。下图是一个�
 
 MindStudio Insight加载全部数据，进行问题定位。
 
-1. 概览界面分析：该通信域内各卡的通信时间占比也较高，总体计算时间（纯计算时间+通信重叠时间）只占了总耗时的1/3，可以定界为通信问题。
+1. 概览界面分析：该通信域内各卡的通信时间占比也较高，总计算时间（纯计算时间+通信时间（被覆盖））只占了总耗时的1/3，可以定界为通信问题。
 
    **图1** 概览界面
 
