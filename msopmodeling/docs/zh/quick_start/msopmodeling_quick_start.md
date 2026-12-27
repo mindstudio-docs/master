@@ -108,7 +108,7 @@ msopmodeling theo list -s <soc-type>
 msopmodeling eng  list -s <soc-type>
 ```
 
-`list` 按算子注册的架构支持范围查询清单，不接受 `-i`、`-o`，也不会产生输出文件；`-s` 必填。省略 `list` 时执行性能预测。
+`list` 按算子注册的架构支持范围查询清单，不接受 `-i`、`-o`，也不会产生输出文件；`-s` 必填。输出顺序固定为 `Backend`、`SoC`、`Arch family` 和 `Operators`，算子别名跟在主名称后方的圆括号中。省略 `list` 时执行性能预测。
 
 ---
 

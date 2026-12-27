@@ -205,7 +205,7 @@ msopmodeling theo list -s <soc-type>
 msopmodeling eng  list -s <soc-type>
 ```
 
-输出包含建模模式、SoC、架构族和按注册支持范围过滤的算子，以及供 JSON `op_name` 使用的别名。同一算子在 `theo`、`eng` 模式下的支持范围可能不同。`list` 不接受 `-i`、`-o`，不执行预测、不写输出文件，`-s` 必填。
+输出顺序固定为 `Backend`、`SoC`、`Arch family` 和 `Operators`，算子别名跟在主名称后方的圆括号中。同一算子在 `theo`、`eng` 模式下的支持范围可能不同。`list` 不接受 `-i`、`-o`，不执行预测、不写输出文件，`-s` 必填。
 
 ---
 
