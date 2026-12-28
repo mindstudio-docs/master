@@ -396,7 +396,7 @@ monitor.start(callback)
 - Python 3.8+
 - CANN 软件（含 msPTI Python 包）
 - PyTorch + torch_npu（执行 NPU 计算时需要）
-- 需设置 `LD_PRELOAD` 环境变量：
+- CANN 9.0.0及之后版本使用 Python API（含 `CommunicationMonitor`）无需设置 `LD_PRELOAD`；CANN 9.0.0 之前的版本（不包括9.0.0）或使用 `HcclMonitor`（已废弃）时仍需设置：
 
 ```bash
 export LD_PRELOAD=${ASCEND_HOME_PATH}/lib64/libmspti.so
@@ -405,14 +405,12 @@ export LD_PRELOAD=${ASCEND_HOME_PATH}/lib64/libmspti.so
 ### 8.2 单卡运行
 
 ```bash
-export LD_PRELOAD=${ASCEND_HOME_PATH}/lib64/libmspti.so
 python your_script.py
 ```
 
 ### 8.3 多卡分布式运行
 
 ```bash
-export LD_PRELOAD=${ASCEND_HOME_PATH}/lib64/libmspti.so
 torchrun --nproc_per_node=8 your_script.py
 ```
 

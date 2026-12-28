@@ -39,6 +39,17 @@ Activity API 是 msPTI 的核心数据采集接口。它通过异步缓冲区机
 | 12 | `MSPTI_ACTIVITY_KIND_RUNTIME_API` | Runtime 级 API 调用 | — |
 | 13 | `MSPTI_ACTIVITY_KIND_OVERHEAD` | msPTI 自身开销（资源创建、Buffer 申请/刷新等） | `msptiActivityOverhead` |
 
+> [!NOTE]
+>
+> `LD_PRELOAD` 说明：
+>
+> - CANN 9.0.0及之后版本：普通 Activity（含 `KERNEL`、`MARKER`、`COMMUNICATION` 等）无需设置。
+> - Memory、Memset、Memcpy：CANN 9.2.0 及之后版本无需设置。
+> - 旧 HCCL 类型 `MSPTI_ACTIVITY_KIND_HCCL`（已废弃）仍需设置。
+> - CANN 9.0.0 之前的版本（不包括9.0.0）仍需设置。
+>
+> 需要设置时执行：`export LD_PRELOAD=${ASCEND_HOME_PATH}/lib64/libmspti.so`。
+
 ---
 
 ## 3. 核心数据结构

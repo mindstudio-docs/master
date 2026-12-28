@@ -44,6 +44,13 @@
 
 - 启用msPTI工具会占用Device侧HBM显存，请保证要采集的目标卡预留至少40M显存空间。
 
+**LD_PRELOAD说明**
+
+- CANN 9.0.0及之后版本：普通Activity API和Python API样例（含`python_monitor`的通信采集）无需设置。
+- Memory相关Activity样例：CANN 9.2.0及之后版本无需设置。
+- 旧HCCL接口样例（`mspti_hccl_activity`）和Callback API样例：仍需设置。
+- CANN 9.0.0之前的版本（不包括9.0.0），或Memory相关样例在CANN 9.2.0之前的版本（不包括9.2.0），可在`sample_run.sh`中按注释启用。
+
 ## 4. msPTI样例集
 
 本节提供msPTI各种接口的使用样例，供用户理解使用msPTI接口。

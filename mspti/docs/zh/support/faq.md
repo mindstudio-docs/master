@@ -207,3 +207,18 @@ msPTI 要求 CMake 3.14 及以上版本。请升级 CMake 后重试。
 3. 确认没有其他性能采集工具在同时运行。
 4. 确认使用的昇腾产品在支持列表中。
 5. 检查是否正确调用了 `msptiActivityEnable` 开启了对应类型的 Activity Kind。
+
+### Q27: 使用 msPTI 时是否需要设置 `LD_PRELOAD`？
+
+是否需要设置 `LD_PRELOAD`，取决于 CANN 版本和使用的接口：
+
+- CANN 9.0.0及之后版本：Python API（含 `CommunicationMonitor`）和普通 Activity API（含 `MSPTI_ACTIVITY_KIND_COMMUNICATION`）无需设置。
+- Memory 相关 Activity：CANN 9.2.0 及之后版本无需设置。
+- 旧 HCCL 类型/接口（`MSPTI_ACTIVITY_KIND_HCCL`、`HcclMonitor`）和 Callback API：仍需设置。
+- CANN 9.0.0 之前的版本（不包括9.0.0）：仍需设置。
+
+需要设置时执行：
+
+```bash
+export LD_PRELOAD=${ASCEND_HOME_PATH}/lib64/libmspti.so
+```

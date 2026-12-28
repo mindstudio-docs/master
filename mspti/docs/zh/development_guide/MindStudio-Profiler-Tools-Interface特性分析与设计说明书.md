@@ -701,7 +701,7 @@ msPTI与MSTX（MindStudio Tools Extension）的集成体现在：
 | --- | --- | --- |
 | 缓冲区不足 | msPTI通过RequestFunc申请新缓冲区，若用户返回NULL则丢弃后续记录 | 日志警告`buffer request failed` |
 | 设备离线 | 返回`MSPTI_ERROR_DEVICE_OFFLINE` | 建议检查npu-smi状态 |
-| 未设置LD_PRELOAD | 返回`MSPTI_ERROR_WITHOUT_LD_PRELOAD` | 提示`export LD_PRELOAD=...` |
+| 需要设置LD_PRELOAD的场景下未设置 | 返回`MSPTI_ERROR_WITHOUT_LD_PRELOAD` | 提示按文档设置LD_PRELOAD |
 | 未初始化 | 返回`MSPTI_ERROR_NOT_INITIALIZED`（后续API需先初始化） | 提示先完成`msptiSubscribe`等初始化流程 |
 | 无效Activity Kind | 返回`MSPTI_ERROR_INVALID_KIND` | 打印Kind值并提示合法范围 |
 | 参数缓冲区大小不足 | 返回`MSPTI_ERROR_PARAMETER_SIZE_NOT_SUFFICIENT`（如属性接口valueSize小于属性所需大小） | 提示按属性所需字节数放大缓冲区 |
@@ -852,14 +852,13 @@ g++ -std=c++14 -I${ASCEND_HOME_PATH}/include -c your_code.cpp
 # 链接
 g++ -o your_app your_code.o -L${ASCEND_HOME_PATH}/lib64 -lmspti
 # 运行
-export LD_PRELOAD=${ASCEND_HOME_PATH}/lib64/libmspti.so
+# 按需设置LD_PRELOAD：CANN 9.0.0及之后版本普通Activity无需设置；Memory相关需CANN 9.2.0及之后版本；旧HCCL和Callback API仍需设置
 ./your_app
 ```
 
-**Python集成**：
+**Python集成**（CANN 9.0.0及之后版本无需设置`LD_PRELOAD`；CANN 9.0.0之前的版本（不包括9.0.0）或使用旧的HcclMonitor时仍需设置）：
 
 ```bash
-export LD_PRELOAD=${ASCEND_HOME_PATH}/lib64/libmspti.so
 python your_script.py
 ```
 
@@ -1107,7 +1106,7 @@ typedef union {
 | `MSPTI_ERROR_MAX_LIMIT_REACHED` | 3 | 已达到最大限制 |
 | `MSPTI_ERROR_DEVICE_OFFLINE` | 4 | 设备离线 |
 | `MSPTI_ERROR_QUEUE_EMPTY` | 5 | 队列为空 |
-| `MSPTI_ERROR_WITHOUT_LD_PRELOAD` | 6 | 未设置LD_PRELOAD |
+| `MSPTI_ERROR_WITHOUT_LD_PRELOAD` | 6 | 需要设置LD_PRELOAD时未设置或文件不存在 |
 | `MSPTI_ERROR_NOT_INITIALIZED` | 7 | 未初始化 |
 | `MSPTI_ERROR_INVALID_KIND` | 8 | 无效Kind |
 | `MSPTI_ERROR_PARAMETER_SIZE_NOT_SUFFICIENT` | 9 | 参数缓冲区大小不足（如设置/获取Activity属性时 valueSize 小于属性所需大小） |

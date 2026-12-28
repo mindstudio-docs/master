@@ -47,7 +47,14 @@ msPTI 使用前需设置 CANN 环境变量，`${install_path}` 指 CANN 安装�
 source ${install_path}/set_env.sh
 ```
 
-若使用 msPTI Python API，还需设置 `LD_PRELOAD`：
+是否需要设置 `LD_PRELOAD`，取决于 CANN 版本和使用的接口：
+
+- CANN 9.0.0及之后版本：Python API（含 `CommunicationMonitor`）和普通 Activity API（含 `MSPTI_ACTIVITY_KIND_COMMUNICATION`）无需设置。
+- Memory 相关 Activity：CANN 9.2.0 及之后版本无需设置。
+- 旧 HCCL 类型/接口（`MSPTI_ACTIVITY_KIND_HCCL`、`HcclMonitor`）和 Callback API：仍需设置。
+- CANN 9.0.0 之前的版本（不包括9.0.0）：仍需设置。
+
+需要设置时执行：
 
 ```bash
 export LD_PRELOAD=${ASCEND_HOME_PATH}/lib64/libmspti.so
@@ -65,7 +72,7 @@ export LD_PRELOAD=${ASCEND_HOME_PATH}/lib64/libmspti.so
 | `MSPTI_ERROR_MAX_LIMIT_REACHED` | 3 | 已达到最大限制 | Activity Buffer 无更多 Record 空间 |
 | `MSPTI_ERROR_DEVICE_OFFLINE` | 4 | 设备离线 | 无法获取 Device 侧信息 |
 | `MSPTI_ERROR_QUEUE_EMPTY` | 5 | 队列为空 | External Correlation ID 匹配失败 |
-| `MSPTI_ERROR_WITHOUT_LD_PRELOAD` | 6 | 未设置 LD_PRELOAD 或文件不存在 | `libmspti.so` 未预加载，或 `LD_PRELOAD` 指向的 `libmspti.so` 文件不存在 |
+| `MSPTI_ERROR_WITHOUT_LD_PRELOAD` | 6 | 未设置 LD_PRELOAD 或文件不存在 | 需要设置 `LD_PRELOAD` 的场景下，`libmspti.so` 未预加载或路径不存在 |
 | `MSPTI_ERROR_NOT_INITIALIZED` | 7 | 未初始化 | msPTI 未初始化时调用相关接口 |
 | `MSPTI_ERROR_INVALID_KIND` | 8 | 无效 Kind | Activity Kind 无效 |
 | `MSPTI_ERROR_PARAMETER_SIZE_NOT_SUFFICIENT` | 9 | 参数缓冲区大小不足 | valueSize 指定的缓冲区大小小于属性所需大小（如 `msptiActivitySetAttribute`/`msptiActivityGetAttribute`） |

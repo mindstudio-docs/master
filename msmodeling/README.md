@@ -40,6 +40,7 @@
 <summary><b>Kimi 系列</b></summary>
 
 🔹 [2026.12.03] msModeling 新增 **Kimi-K3.1-Pro** 模型支持（文本输入）<br>
+🔹 Kimi-K3/K3.1 的 MXFP 融合专家路径复用通用 MegaMoE 解析建模<br>
 🔹 [2026.08.27] msModeling 新增 **Kimi-K3** 模型支持<br>
 🔹 [2026.06.11] msModeling 新增 **Kimi-K2.6** 模型支持<br>
 🔹 [2026.05.27] msModeling 新增 **Kimi-K2.5** 模型支持<br>
@@ -153,6 +154,7 @@
 
 🔹 服务框架实测寻优（PSO + Early Rejection）与 AI Agent 闭环寻优<br>
 🔹 AI Agent 支持多机混部和 PD 分离实测寻优，支持在异构多机集群中搜索 Prefill 与 Decode 的实例配比<br>
+🔹 [PD 配比测量与计算](./docs/zh/quick_start/optix_agent_pd_disaggregation.md#measure-pd-ratio)支持通过 `optix-assistant` 实测 1P1D 单组容量，也可按已有容量计算 P:D 实例数<br>
 🔹 OptiX 在 vLLM 多机混部和完整 PD 分离集群的 PSO 与 FineTune 寻优中支持评测早停<br>
 🔹 多引擎支持（vLLM、MindIE）与评测策略<br>
 🔹 自定义寻优配置与断点续跑<br>

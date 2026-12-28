@@ -19,6 +19,14 @@ msptiSubscribe → msptiEnableCallback / msptiEnableDomain → 执行业务代�
     → 触发回调（ENTER / EXIT） → msptiUnsubscribe
 ```
 
+> [!NOTE]
+>
+> Callback API 仍需要设置 `LD_PRELOAD`：
+>
+> ```bash
+> export LD_PRELOAD=${ASCEND_HOME_PATH}/lib64/libmspti.so
+> ```
+
 ---
 
 ## 2. 枚举与数据结构
