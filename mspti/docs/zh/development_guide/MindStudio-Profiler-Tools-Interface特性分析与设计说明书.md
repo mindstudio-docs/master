@@ -848,7 +848,7 @@ msPTI与MSTX（MindStudio Tools Extension）的集成体现在：
 
 ```bash
 # 编译
-g++ -std=c++14 -I${ASCEND_HOME_PATH}/include -c your_code.cpp
+g++ -std=c++17 -I${ASCEND_HOME_PATH}/include -c your_code.cpp
 # 链接
 g++ -o your_app your_code.o -L${ASCEND_HOME_PATH}/lib64 -lmspti
 # 运行
