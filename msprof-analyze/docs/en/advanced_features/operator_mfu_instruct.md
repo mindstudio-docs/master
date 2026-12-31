@@ -1,5 +1,7 @@
 # operator_mfu
 
+This document describes operator MFU analysis. It uses profile data to calculate Model FLOPs Utilization (MFU) for operators and helps identify whether core computation operators fully use the chip theoretical compute capability. It is intended for users who need to evaluate operator compute utilization.
+
 ## 1. Overview
 
 The operator MFU analysis (`operator_mfu`) feature calculates Model FLOPs Utilization (MFU) from the profile data. It helps you determine whether core computation operators make full use of the theoretical peak performance of the chip.
@@ -187,7 +189,7 @@ mfu = FLOPs / (kernelDuration(ns) * 1e-9) / chipPeakFLOPS
 
 `chipPeakFLOPS` is the theoretical peak performance for the current chip and data type. On the analysis side, the peak performance is matched based on the input data type of the first kernel within the same FLOPs record time range. If the input data type cannot be parsed, FP16 is used by default.
 
-Each FLOPs record is matched to framework-side operators launched within its time range and then to the kernels launched by those operators. On the analysis side, duplicate kernels are removed based on `kernel_ts` and `kernel_end`, and MFU is calculated separately for each valid kernel.
+Each FLOPs record is matched to framework-side operators launched within its time range and then to the kernels launched by those operators. On the analysis side, duplicate kernels are removed based on `kernel_start` and `kernel_end`, and MFU is calculated separately for each valid kernel.
 
 ## 6. Currently Supported FLOPs Formulas
 

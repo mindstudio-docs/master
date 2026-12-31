@@ -23,7 +23,7 @@ You can also learn about the development plans and roadmap of the project by bro
 
 ### Environment Requirements
 
-- For the hardware environment, see the [Ascend Product Form Description](https://www.hiascend.com/document/detail/en/AscendFAQ/ProduTech/productform/hardwaredesc_0001.html).
+- For the hardware environment, see the [Ascend Product Form Description](https://www.hiascend.com/en-sg/document/detail/en/AscendFAQ/ProduTech/productform/docs/en/common-ref/product_form.md).
 - Install the CANN open-source version in advance.
 - Python 3.8 or later
 - CMake 3.14 or later

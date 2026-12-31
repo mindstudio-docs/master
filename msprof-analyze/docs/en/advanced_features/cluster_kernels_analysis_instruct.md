@@ -1,5 +1,7 @@
 # Cluster Operator Duration Analysis
 
+This document describes cluster operator duration analysis. It uses `op_summary` information from multi-rank profile data to calculate and display the top N operators by fastest, slowest, average, and variance on each rank. It is intended for users who need to compare operator performance across ranks in cluster scenarios.
+
 ## 1. Overview
 
 The cluster operator duration analysis feature uses `cluster_prof_info_analysis.py` to collect and display statistics for the top N operators in cluster scenarios. It identifies operators with the fastest, slowest, and average duration, as well as the highest variance, on each rank based on the `op_summary` information of the multi-rank profile data.
@@ -23,7 +25,7 @@ Copy the profile data of all nodes to an environment. The profile data must be p
 
 ```bash
 ├── node0             # It can be node0 or node0_xxx, indicating a node.
-│   ├── PROF_XXXXX    # Profile data of a single rank. msProf profile data parsing must be completed.
+│   ├── PROF_XXXXX    # Profile data of a single device. msProf profile data parsing must be completed.
 │       ├── SUMMARY
 │           ├── op_summary_XX.csv
 |   ......               # Aggregated profile data of all eight ranks under the node
@@ -47,7 +49,7 @@ None
 **Syntax**
 
 ```bash
-python3 cluster_prof_info_analysis.py -d <data_path> -t <type> [-n <top_n>]
+python3 cluster_prof_info_analysis.py -d <data_path> [-t <type>] [-n <top_n>]
 ```
 
 **Command-line Options**
@@ -55,7 +57,7 @@ python3 cluster_prof_info_analysis.py -d <data_path> -t <type> [-n <top_n>]
 | Option | Required/Optional | Description                                             |
 | ---- | -------- | ------------------------------------------------- |
 | -d   | Required | Specifies the profile data directory for cluster scenarios. Enter the parent directory of the `node*` directories.<br>&#8226; If `op_summary` does not exist in some directories, no information is displayed and no error is reported.<br>&#8226; If no `op_summary` data exists in the specified directory, an error is reported indicating that the data files cannot be found.<br>&#8226; If data in the `op_summary` column of a file is incorrect or cannot be read, the specific faulty file is identified.|
-| -t   | Optional | Specifies the output file type for the analysis results. The values can be: `html` (default), `csv`, or `all`.<br>If the parameter is configured incorrectly, an error message is displayed along with the correct configuration format.|
+| -t   | Optional | Specifies the output file type for the analysis results. The values can be: `html` (default), `csv`, or `all`.<br>If the option is configured incorrectly, an error message is displayed along with the correct configuration format. |
 | -n   | Optional | (HTML only) Specifies the number of `top_n` (default: `10`) operators to be displayed based on average duration. Values exceeding 30 may increase processing time.<br>&#8226; The value must be greater than 0. If a value less than or equal to 0 is entered, data for only one operator is exported by default.<br>&#8226; If the value specified exceeds the total number of operators, the total number of operators is used.|
 
 **Example**
@@ -66,9 +68,9 @@ python3 cluster_prof_info_analysis.py -d ./cluster_data -t html -n 5
 
 ## 4. Output File Description
 
-### 4.1 `cluster_op_time_analysis.csv`
+### 4.1 `cluster_duration_time_analysis.csv`
 
-Classifies operators by `op_name`, `input_shape`, `input_size`, and `output_shape`. Statistics, such as the maximum, minimum, variance, average, and range of the duration, are collected and displayed for each operator category across different ranks and nodes.
+Classifies operators by `op_name`, `input_shape`, `input_data_type`, and `output_shape`. Statistics, such as the maximum, minimum, variance, average, and range of the duration, are collected and displayed for each operator category across different devices and nodes.
 
 ### 4.2 `xxx_info.html`
 
@@ -78,7 +80,7 @@ HTML files for various features (`time` and `ratio`), displaying the box plots o
 
 The execution duration and proportion of `top_n` operators are displayed as box plots in the HTML file.
 
-One coordinate system is generated for each of the `top_n` operators. Each system represents one operator feature. Coordinates are sorted from left to right and then downward based on the average value of `total_time`.
+One coordinate system is generated for each of the `top_n` operators. Each system represents one operator feature. Coordinates are sorted from left to right and then from top to bottom in descending order of the variance of Task Duration (μs).
 
 - Horizontal coordinate: `node_device` represents the specific rank on a node, sorted in ascending order.
 - Vertical coordinate: indicates the duration.

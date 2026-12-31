@@ -8,7 +8,7 @@
 
 > [!NOTE]
 >
-> 昇腾产品的具体型号，请参见《[昇腾产品形态说明](https://www.hiascend.com/document/detail/zh/Glossary/productform/hardwaredesc_0001.html)》。
+> 昇腾产品的具体型号，请参见《[昇腾产品形态说明](https://www.hiascend.com/document/detail/zh/Glossary/productform/docs/zh/common-ref/product_form.md)》。
 
 <a name="table38301303189"></a>
 

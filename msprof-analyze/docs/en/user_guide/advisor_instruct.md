@@ -1,5 +1,7 @@
 # advisor
 
+This document describes the msprof-analyze advisor recommendation feature. It explains the advisor command-line and Jupyter Notebook workflows and how to interpret the HTML report. It is intended for users who need to analyze profile data collected from Ascend PyTorch or MindSpore and obtain tuning recommendations.
+
 ## 1. Overview
 
 The expert suggestions (`advisor`) feature analyzes profile data collected by Ascend PyTorch Profiler or MindSpore Profiler and provides performance tuning suggestions.
@@ -130,7 +132,7 @@ msprof-analyze advisor schedule -d <profiling_path> [-o <output_path>] [-cv <can
 | `--debug` | Optional | Enables detailed stack trace information when a tool error occurs. Specifying this option enables debug mode. If not specified, debug mode is disabled by default. |
 | `-h` or `--help` | Optional | Displays help information for the subcommands and options of the current command. |
 
-#### 4.3.3 Environment and Version configuration
+#### 4.3.3 Environment and Version Configuration
 
 | Option | Description |
 | --- | --- |

@@ -1,5 +1,7 @@
 # export_summary
 
+This document describes cluster operator information export. It explains how to use msprof-analyze to export API statistics and kernel details from each rank in a cluster as table deliverables, generating `api_statistic.csv` and `kernel_details.csv`. It is intended for users who need to aggregate and compare operator information across ranks during cluster performance analysis.
+
 ## 1. Overview
 
 In cluster performance analysis scenarios, users must aggregate and compare operator information across ranks. The original cluster analysis features (which use profile data in .db format) lack a standalone capability for exporting operator information. Users must manually parse the database files for each rank to collect operator statistics.

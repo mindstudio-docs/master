@@ -1,5 +1,7 @@
 # cluster_time_compare_summary
 
+This document describes fine-grained cluster profile data comparison. It compares computation, communication, and memory copy durations between the current cluster and a benchmark cluster, and is intended for users who need to locate performance bottlenecks in large clusters.
+
 ## 1. Overview
 
 Large-scale cluster scenarios involve multiple compute nodes and massive amounts of data. Existing single-rank profile data comparison capabilities cannot evaluate the overall operational performance of a cluster.
@@ -32,7 +34,7 @@ msprof-analyze -m cluster_time_compare_summary -d <cluster_data> --bp <base_clus
 
 | Option | Required/Optional | Description                                                        |
 | ---- | --------- | ------------------------------------------------------------ |
-| -m   | Required | Specifies the analysis feature. Set it to `cluster_time_compare_summary` to enable fine-grained cluster duration comparison.|
+| -m   | Required | Specifies the analysis feature. Set it to `cluster_time_compare_summary` to enable fine-grained cluster profile data comparison.|
 | -d   | Required | Specifies the parent directory of the cluster profile data files.                                    |
 | --bp | Required | Specifies the parent directory of the basic cluster profile data files.                                |
 | -o   | Optional | Specifies the analysis result output directory. The default value is the directory specified by `-d`.                  |

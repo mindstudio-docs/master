@@ -1,5 +1,7 @@
 # cluster_time_summary
 
+This document describes the fine-grained cluster profile data breakdown feature (`cluster_time_summary`) of `msprof-analyze`. It explains the environment and data preparation, command format and parameter values, output file fields, and analysis methods, helping users identify large-cluster performance bottlenecks from computation, communication, and memory copy durations.
+
 ## 1. Overview
 
 Large-scale cluster scenarios involve multiple compute nodes and massive amounts of data. Single-rank profile data statistics and analysis cannot evaluate the overall operational performance of a cluster.

@@ -3,8 +3,8 @@
 ## Product Support <a name="zh-cn_topic_0000002111094444_section5889102116569"></a>
 
 > [!NOTE]
-> 
-> For details about Ascend product models, see [Ascend Product Models](https://www.hiascend.com/document/detail/en/AscendFAQ/ProduTech/productform/hardwaredesc_0001.html).
+>
+> For details about Ascend product models, see [Ascend Product Models](https://www.hiascend.com/en-sg/document/detail/en/AscendFAQ/ProduTech/productform/docs/en/common-ref/product_form.md).
 
 <a name="zh-cn_topic_0000002143882701_table38301303189"></a>
 

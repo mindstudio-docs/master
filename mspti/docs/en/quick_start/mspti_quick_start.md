@@ -12,7 +12,7 @@ MindStudio Profiler Tools Interface (msPTI) is a set of performance profiling AP
 
 ### 2.1 Hardware Environment
 
-- A server equipped with an Ascend NPU (see [Ascend product form description](https://www.hiascend.com/document/detail/en/AscendFAQ/ProduTech/productform/hardwaredesc_0001.html)).
+- A server equipped with an Ascend NPU (see [Ascend product form description](https://www.hiascend.com/en-sg/document/detail/en/AscendFAQ/ProduTech/productform/docs/en/common-ref/product_form.md)).
 
 ### 2.2 Software Environment
 

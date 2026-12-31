@@ -1,5 +1,7 @@
 # module_statistic
 
+This document describes profile data model structure breakdown (`module_statistic`). It automatically extracts the hierarchical structure and operator call sequence of a PyTorch model and outputs device-side kernel duration statistics. It is intended for users who need to locate model performance bottlenecks and optimize models.
+
 ## 1. Overview
 
 Profile data model structure breakdown (`module_statistic`) is an analysis feature provided by MindStudio Profiler Analyze (`msprof-analyze`) for automatic parsing of PyTorch model hierarchical structures. It helps accurately locate performance bottlenecks and provides key insights for model optimization. This analysis feature provides the following capabilities:

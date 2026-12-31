@@ -1,5 +1,7 @@
 # communication_bottleneck
 
+This document describes communication bottleneck analysis. It compares task execution on fast and slow ranks to identify the root cause of communication bottlenecks, and is intended for users who need to analyze communication performance in distributed training clusters.
+
 ## 1. Overview
 
 In distributed training scenarios, communication operations are a key factor affecting overall performance. When a slow communication rank exists in a cluster, other ranks are forced to wait, which reduces the overall efficiency of the training process.

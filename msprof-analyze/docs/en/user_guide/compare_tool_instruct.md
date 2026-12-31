@@ -1,5 +1,7 @@
 # compare
 
+This document describes the compare (performance comparison) feature. It compares GPU-to-NPU and NPU-to-NPU performance differences, breaks training duration into computation, communication, and scheduling dimensions, and identifies the operators that cause degradation. It is intended for users who need to analyze performance differences in PyTorch and MindSpore training projects.
+
 ## 1. Overview
 
 The performance comparison (`compare`) feature supports performance comparisons between GPUs and NPUs or between different NPUs. By comparing training duration and memory usage, it identifies operators with performance degradation, helping users improve performance tuning efficiency. The tool breaks down training duration into three dimensions: computation, communication, and scheduling. It performs operator-level comparisons for computation and communication and compares memory usage at the operator level.
@@ -150,7 +152,7 @@ for step in range(step_number):
 
 The directory structure of the PyTorch Profiler collection results is as follows:
 
-```Python
+```text
 |- pytorch_profiling
     |- *.pt.trace.json
 ```
@@ -353,7 +355,7 @@ The overall comparison results are printed to the execution terminal, while deta
 
 ### 5.1 Custom Comparison Operators
 
-In general, the `compare` function compares performance based on operators specified in the default configuration. If users need to compare and analyze the performance of specific operators, they can configure operator name identification keywords in the [compare_config.ini](../../../msprof_analyze/compare_tools/compare_backend/compare_config/compare_config.ini) file and then run the comparison (`msprof-analyze compare`). The comparison results are provided in `performance_comparison_result_{timestamp}.xlsx`.
+In general, the `compare` function compares performance based on operators specified in the default configuration. If users need to compare and analyze the performance of specific operators, they can configure operator name identification keywords in the [compare_config.ini](../../../msprof_analyze/compare_tools/compare_backend/compare_config/compare_config.ini) file and then run the comparison (`msprof-analyze compare`). The comparison results are provided in `performance_comparison_result_*.xlsx`.
 
 An operator name identification keyword is a substring of an operator name. An operator is included in the comparison as long as its name contains the configured keyword.
 
@@ -630,4 +632,4 @@ A: You can configure `--gpu_flow_cat`. Open the GPU JSON file in `chrome://traci
 **Q: What should I do if the kernel comparison result is too large or the comparison is too slow for NPU-to-NPU comparison?**
 A: You can configure `--use_kernel_type` to use `op_statistic.csv` for comparison. This outputs simplified results and reduces comparison time.
 
-See [File size limits](file_size_limits.md) for defaults, independent configuration, and oversized input behavior.
+See [File Size Limits](file_size_limits.md) for defaults, independent configuration, and oversized input behavior.

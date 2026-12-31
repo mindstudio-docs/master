@@ -1,8 +1,10 @@
 # msprof-analyze Advanced Analysis
 
+This document describes the advanced analysis features of `msprof-analyze` in cluster scenarios. It covers topics such as multi-dimensional cluster information summarization, breakdown and comparison, communication bottleneck identification, and operator dispatch issue analysis, and is intended for developers who perform cluster performance analysis.
+
 ## 1. Overview
 
-This chapter summarizes the advanced analysis features of `msprof-analyze` for cluster scenarios, covering topics such as multi-dimensional cluster information summaries, breakdown and comparison, communication bottleneck identification, and Host-side delivery issue analysis. It also supports custom analysis based on `Recipe` rules. For more information, see the [Custom Analysis Rule Development Guide](./custom_analysis_guide.md).
+This chapter summarizes the advanced analysis features of `msprof-analyze` for cluster scenarios, covering topics such as multi-dimensional cluster information summaries, breakdown and comparison, communication bottleneck identification, and operator dispatch issue analysis. It also supports custom analysis based on `Recipe` rules. For more information, see the [Custom Analysis Rule Development Guide](./custom_analysis_guide.md).
 
 ## 2. Preparations
 
@@ -54,7 +56,7 @@ msprof-analyze -m free_analysis -d ./cluster_data -o ./output
 The command-line options in the example commands are described as follows:
 
 - `-m`: Specifies the analysis feature.
-- `-d`: Specifies the path to the profiling data.
+- `-d`: Specifies the path to the profile data.
 - `-o`: Specifies the output path. If not configured, the results are saved by default in the `cluster_analysis_output` directory under the input path.
 
 ## 4. Output File Description

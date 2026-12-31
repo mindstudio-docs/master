@@ -1,5 +1,7 @@
 # Examples for Fused Operator API Replacement During Migration to Ascend
 
+This document provides fused operator API replacement examples for migration to Ascend. It compares native `torch` code with `torch_npu` code for optimizer replacement and affinity API replacement, and is intended for users who need to replace native `torch` APIs with NPU APIs to improve training performance.
+
 Some native `torch` APIs involve multiple small operators during delivery and execution, resulting in long durations. You can replace these APIs with NPU APIs to enable fused operators and improve training performance.
 
 For details about the functions and parameters of TorchNPU APIs, see the [torch_npu APIs](https://gitcode.com/Ascend/op-plugin/blob/master/docs/en/custom_APIs/torch_npu/torch_npu_list.md).
@@ -8,7 +10,7 @@ For details about the functions and parameters of TorchNPU APIs, see the [torch_
 
 Replacing an optimizer generally provides significant performance benefits. Prioritize replacing native torch optimizers with [Ascend affinity optimizers](https://gitcode.com/Ascend/ModelZoo-PyTorch/blob/master/PyTorch/docs/en/performance_tuning/performance_tuning_methods/npu_affinity_opt/fusion_optimizer.md). The following example uses the `AdamW` optimizer. The replacement method also applies to other optimizers.
 
-### 1.1 torch_npu.optim.NpuFusedAdamW
+### 1.1 `torch_npu.optim.NpuFusedAdamW`
 
 Native `torch` code example:
 
@@ -22,7 +24,7 @@ optimizer = torch.optim.AdamW(
 )
 ```
 
-`torch_npu` code example:
+TorchNPU code example:
 
 ```python
 import torch_npu
@@ -38,7 +40,7 @@ optimizer = torch_npu.optim.NpuFusedAdamW(
 
 ## 2. Affinity API Replacement
 
-### 2.1 optimizer.clip_grad_norm_fused_
+### 2.1 `optimizer.clip_grad_norm_fused_`
 
 Before replacing the API with the NPU affinity gradient clipping API, ensure that an NPU affinity optimizer is already used in the code.
 
@@ -61,7 +63,7 @@ optimizer = torch_npu.optim.NpuFusedAdamW(model.parameters(), lr = lr)
 optimizer.clip_grad_norm_fused_(max_norm=10, norm_type=2)
 ```
 
-### 2.2 torch_npu.npu_confusion_transpose
+### 2.2 `torch_npu.npu_confusion_transpose`
 
 **Example 1**
 
@@ -111,9 +113,9 @@ batch, channel, height, width = data.shape
 result = torch_npu.npu_confusion_transpose(data, (1, 0), (batch, height*channel*width), transpose_first=False)
 ```
 
-### 2.3 torch_npu.npu_scaled_masked_softmax
+### 2.3 `torch_npu.npu_scaled_masked_softmax`
 
-Note that the value of the last dimension for the `atten_mask` and `atten_scores` tensors must be within the range of [32, 8192] and must be a multiple of 32.
+Note that the last dimension of the `mask` and `x` tensors must be in the range 32–8192 and must be a multiple of 32.
 
 Native `torch` code example:
 
@@ -142,7 +144,7 @@ output = torch_npu.npu_scaled_masked_softmax(x, mask, scale)
 # shape is (64, 8, 128, 256)
 ```
 
-### 2.4 torch_npu.fast_gelu
+### 2.4 `torch_npu.fast_gelu`
 
 **Example 1**
 
@@ -197,7 +199,7 @@ fast_gelu_module = FastGelu().cuda()
 result = fast_gelu_module(input_data)
 ```
 
-### 2.5 torch_npu.npu_rms_norm
+### 2.5 `torch_npu.npu_rms_norm`
 
 The input `dtype` supports only `float16`, `bfloat16`, or `float`.
 
@@ -245,7 +247,7 @@ npu_rms_norm = NpuRMSNorm((128, 256))
 result = npu_rms_norm(input_data)
 ```
 
-### 2.6 torch_npu.npu_swiglu
+### 2.6 `torch_npu.npu_swiglu`
 
 The input `dtype` supports only `float16`, `bfloat16`, or `float`.
 
@@ -292,7 +294,7 @@ npu_swiglu = NpuSwiGlu()
 result = npu_swiglu(input_data)
 ```
 
-### 2.7 torch_npu.npu_rotary_mul
+### 2.7 `torch_npu.npu_rotary_mul`
 
 Native `torch` code example:
 
@@ -304,11 +306,11 @@ r1 = torch.rand([1, 8192, 1, 128]).cuda()
 r2 = torch.rand([1, 8192, 1, 128]).cuda()
 
 def torch_func(x, r1, r2):
-   x1, x2 = x[..., : x.shape[-1] // 2], x[..., x.shape[-1] // 2:]
-   # x1, x2 = torch.chunk(x, 2, -1)
-   x_new = torch.cat((-x2, x1), dim=-1)
-   output = r1 * x + r2 * x_new
-   return output
+    x1, x2 = x[..., : x.shape[-1] // 2], x[..., x.shape[-1] // 2:]
+    # x1, x2 = torch.chunk(x, 2, -1)
+    x_new = torch.cat((-x2, x1), dim=-1)
+    output = r1 * x + r2 * x_new
+    return output
 
 result = torch_func(x, r1, r2)
 ```
@@ -327,7 +329,7 @@ r2 = torch.rand([1, 8192, 1, 128]).cuda()
 result = torch_npu.npu_rotary_mul(x, r1, r2)
 ```
 
-### 2.8 torch_npu.npu_fusion_attention
+### 2.8 `torch_npu.npu_fusion_attention`
 
 Native `torch` code example:
 

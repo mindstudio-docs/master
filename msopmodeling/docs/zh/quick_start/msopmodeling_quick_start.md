@@ -47,8 +47,7 @@ msopmodeling -V
     "input_shapes": [[2048, 2048], [2048, 2048]],
     "output_shapes": [[2048, 2048]],
     "input_precision": ["FLOAT16", "FLOAT16"],
-    "output_precision": ["FLOAT16"],
-    "core_num": 24
+    "output_precision": ["FLOAT16"]
   }
 ]
 ```
@@ -61,7 +60,7 @@ msopmodeling -V
 | `output_shapes` | list[list[int]] | 是 | 各输出 Tensor 的形状 |
 | `input_precision` | list[string] | 是 | 各输入 Tensor 的数据类型，如 `["FLOAT16", "FLOAT16"]` |
 | `output_precision` | list[string] | 是 | 各输出 Tensor 的数据类型 |
-| `core_num` | int | 否 | 指定 AIC 核数；AIV 按芯片 AIV:AIC 比例换算；默认取芯片最大核数 |
+| `target` | object | 未指定 `-s` 时必填 | 硬件目标，可在其中指定 `aic_core_num` 和 `aiv_core_num`，默认使用芯片最大核数 |
 
 也可以直接使用上述两种 profiler CSV。CSV 形状单元格以分号 `;` 分隔 Tensor，以逗号 `,` 分隔维度；空的 Tensor 片段表示标量 `[]`，不能删除。例如 `;2048,512;` 表示 `[[], [2048, 512], []]`；`N/A` 是无效值，不表示标量。
 
@@ -96,7 +95,7 @@ msopmodeling theo -i kernel_details.csv -s <soc-type> -o result_kernel_details
 | `list` | 否  | 指定时查询算子清单；省略时执行性能预测 |
 | `-i / --input` | 预测时必填 | 输入文件路径，按内容识别 JSON 数组或上述两种 CSV；CSV 仅支持 `theo`；`list` 不接受此参数 |
 | `-o / --output` | 否  | 输出目录；`theo` 只写入 `result.json`，`eng` 还会写入与结果键同名的交付件目录；默认在当前工作目录下使用 `msopmodeling_output_{time}`，`time` 为本地时间 `YYYYMMDDHHMMSS`；不存在时自动创建，已存在时直接复用；`list` 不接受此参数 |
-| `-s / --soc-type` | 清单查询、CSV 预测时必填 | 可选值可通过 `msopmodeling -h` 查看；JSON 预测时可省略，但输入的 JSON 里需配置字段 `accelerator` 的值 |
+| `-s / --soc-type` | 清单查询、CSV 预测时必填 | 可选值可通过 `msopmodeling -h` 查看；JSON 预测可改由每个算子提供结构化 `target`，两种方式不能同时使用 |
 | `-v / --verbose` | 否  | 输出 DEBUG 级别详细日志 |
 | `-h / --help` | 否  | 显示帮助信息并退出 |
 | `-V / --version` | 否  | 显示版本和构建信息并退出（全局命令可用） |
@@ -121,13 +120,15 @@ result_dir/
 └── result.json          # 所有算子的预测结果
 ```
 
-`eng` 工程建模除 `result.json` 外，还为每个算子输出与结果键同名的交付件目录（例如 `Add_0/`），包含 `trace.json` 和性能 CSV。
+使用 `-o` 指定结果目录。执行 `theo` 命令时，若某条请求在 `output_options` 中开启导出或指定非 `null` 的 `output_dir`，该条请求会返回 `InvalidConfig`。
+
+`eng` 工程建模默认在 `result.json` 之外为每个算子生成 `trace.json` 和性能 CSV，放在与结果键同名的目录中（例如 `Add_0/`）。显式提供输出策略时，只导出策略中启用的文件。导出开关须用 JSON 布尔值 `true` 或 `false`。
 
 > 输出目录不存在时会自动创建；已存在时直接复用，仅覆盖本次生成的同名文件，不清理旧交付件。
 
 输出结果的键为 `<op_name>_<index>`，`index` 针对相同 `op_name` 独立从 0 开始递增。成功结果的顶层 `op_name` 与结果键中的名称一致，保留输入名称的拼写和别名，例如 `MatMulV3` 对应 `MatMulV3_0`。CSV 每条数据行按输入顺序参与对应 `op_name` 的编号（不含表头），不支持或无效的行也占用编号，不会跳过后重新编号。成功行保留正常的 `latency` 等预测字段，并附带 CSV 来源信息；不支持、无效或预测失败的行保留来源信息，并记录 `error` 和 `error_kind`，不能当作有效时延结果。
 
-CSV 的单行错误不会中断后续行处理。处理结束后，终端按错误类别分组汇总；只要有失败或不支持的行，工具会先保存结果，再以退出码 `1` 结束。文件级错误（如文件无法读取、格式无法识别）则直接终止，不进入逐行容错流程。
+CSV 的单行错误不会中断后续行处理。处理结束后，终端按错误类别分组汇总，只要有失败或不支持的行，工具会先保存结果，再以退出码 `1` 结束。文件无法读取、格式无法识别或 `-s` 指定的型号缺少 `theo` 配置时，工具直接终止，不进入逐行容错流程。
 
 以下示例来自第 4 节输入（Add 2048×2048、FLOAT16）在 A2 上的实际运行结果：
 
@@ -167,7 +168,7 @@ CSV 的单行错误不会中断后续行处理。处理结束后，终端按错�
 }
 ```
 
-顶层 `op_type` 描述整个算子的核类型，值为 `AIC`、`AIV` 或 `MIX`。`theoretical_analysis` 按 tileop 记录理论明细，其中每条记录的 `op_type` 和 `core_num` 分别表示该 tileop 使用的核类型和核数；AIV 条目的 `core_num` 是输入 `core_num` 按芯片拓扑换算后的 AIV 核数。顶层 `latency` 是汇总后的算子时延。以下为其中一条记录的节选：
+顶层 `op_type` 描述整个算子的核类型，值为 `AIC`、`AIV` 或 `MIX`。`theoretical_analysis` 按 tileop 记录理论明细，其中每条记录的 `op_type` 和 `core_num` 分别表示该 tileop 使用的核类型和核数；AIV 条目的 `core_num` 使用目标配置中的 AIV 核数。顶层 `latency` 是汇总后的算子时延。以下为其中一条记录的节选：
 
 ```json
 {
@@ -220,12 +221,12 @@ CSV 的单行错误不会中断后续行处理。处理结束后，终端按错�
 | `cube_utilization_rate` | -     | Cube 单元利用率，越接近 `1.0` 说明计算效率越高  |
 | `vec_utilization_rate` | -     | 向量单元利用率                        |
 | `active_core_num.*` | - | 仅 `eng`：每个流水实际使用的 AIC 核数或 AIV lane 数，例如 `"VEC": 48`；`eng` 的 `component_latency` 已按该核数折算为每核平均值，`theo` 不输出该字段 |
-| `memory_traffic` | B | 各存储层间的数据搬运量，字段名反映具体搬运路径（如 `GM_2_UB`、`UB_2_GM`）。字节数以字符串输出并在尾部追加 `B`，例如 `"16777216.0B"`。最终输出写回记为 `*_2_GM`；供下游算子消费的中间结果记为 `*_2_L2`，下游按 L2 命中读取 |
+| `memory_traffic` | B | 各存储层间的数据搬运量，字段名反映具体搬运路径（如 `GM_2_UB`、`UB_2_GM`）。字节数以字符串输出并在尾部追加 `B`，例如 `"16777216.0B"`。`theo` 将中间结果的 L2 写回记为 `*_2_L2`，最终输出写回记为 `*_2_GM`。最终输出在同一计算图中仍可命中 L2，无需另计一次 L2 写回 |
 | `optimization_hints` | - | 性能优化提示列表，每项包含算子性能影响表征、根因和瓶颈定位结果；theo 与 eng 都会输出，theo 至少给出计算/访存占比的瓶颈提示 |
 | `theoretical_analysis[].op_name` | -     | 理论分析条目对应的 tileop 名称             |
 | `op_type` | - | 整个算子的核类型：`AIC`、`AIV` 或 `MIX` |
 | `theoretical_analysis[].op_type` | - | 该 tileop 的核类型：`AIC` 或 `AIV` |
-| `theoretical_analysis[].core_num` | -     | 该条记录使用的核数；AIV 条目为按芯片拓扑换算后的 AIV 核数 |
+| `theoretical_analysis[].core_num` | -     | 该条记录使用的核数；AIV 条目为目标配置中的 AIV 核数 |
 | `theoretical_analysis[].inputs[].name` | - | 实际引用的 DSL 张量名，可以重复 |
 | `theoretical_analysis[].inputs[].shape` | -     | 输入 tensor 的逻辑 shape，按原生多维形状展示 |
 | `theoretical_analysis[].outputs[].shape` | -     | 输出 tensor 的逻辑 shape，按原生多维形状展示 |

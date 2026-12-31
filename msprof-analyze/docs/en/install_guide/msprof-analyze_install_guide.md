@@ -16,7 +16,7 @@ This tool supports three installation methods: [online installation](#21-online-
 pip install msprof-analyze
 ```
 
-Use `pip install msprof-analyze==version_number` to install a specific version of the package. Use the CANN version corresponding to the tool used to collect the profile data.
+Use `pip install msprof-analyze==version_number` to install a specific version of the package. Use the tool version that matches the CANN version used to collect the profile data. For the compatibility relationship, see [Release Notes](https://gitcode.com/Ascend/release-management/blob/master/MindStudio/master/release_notes_en.md).
 
 If the version number is unknown, omit the version specification to install the latest package.
 
@@ -24,7 +24,7 @@ The `pip` command automatically installs the latest package and its required dep
 
 If the following information is displayed, the tool is installed successfully:
 
-```bash
+```text
 Successfully installed msprof-analyze-{version}
 ```
 
@@ -114,7 +114,7 @@ If the command returns 0 and all test cases pass, the unit tests pass.
 
 #### 2.3.4 Installation
 
-Run the following command to install the profiling tool:
+Run the following command to install the msprof-analyze tool:
 
 ```bash
 pip3 install ./artifacts/msprof_analyze-{version}-py3-none-any.whl

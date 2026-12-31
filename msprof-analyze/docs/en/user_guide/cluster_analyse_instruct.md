@@ -1,5 +1,7 @@
 # cluster_analyse
 
+This document describes the cluster analysis tool, covering intra-iteration communication duration analysis, communication time analysis, and communication matrix analysis for locating slow ranks, slow nodes, and slow links. It is intended for performance analysts working with cluster scenarios.
+
 ## 1. Overview
 
 The cluster analysis (`cluster_analyse`) feature is designed for cluster scenarios. Its basic functions include analysis of durations within communication domains during iterations, communication time analysis, and communication matrix analysis. It can be used to locate slow ranks, slow nodes, and slow links. The generated deliverables are recommended for visualization in `MindStudio Insight`. Typical application scenarios include:

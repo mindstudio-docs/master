@@ -54,13 +54,15 @@ wheel 安装后显示构建时记录的提交 ID 和时间；可编辑安装显�
 
 | 输入格式 | 识别内容 | 支持模式 | 芯片配置 |
 |------|------|------|------|
-| JSON 数组 | 每个元素描述一个待预测的算子 | `theo`、`eng` | 指定 `-s`，或由每个元素提供 `accelerator` |
+| JSON 数组 | 每个元素描述一个待预测的算子 | `theo`、`eng` | 指定 `-s`，或由每个元素提供 `target` |
 | profiler `op_summary` CSV | 包含 `Op Name`、`OP Type` 列的表头 | 仅 `theo` | 必须指定 `-s` |
 | profiler `kernel_details` CSV | 包含 `Name`、`Type`、`Accelerator Core` 列的表头 | 仅 `theo` | 必须指定 `-s` |
 
 以下第 4.1 至 4.3 节说明 JSON 输入；CSV 输入见第 4.4 节。
 
-**JSON 重复预测加速：** 同一次 JSON 批量预测中，完整建模配置相同的项只执行一次建模，后续项使用首次成功结果。缓存键包含建模模式、输入输出形状与精度、硬件目标与核数、布局、`input_dict` 及 `extra_param` 等全部配置。缓存键按对象字段名排序，字段排列顺序不同不影响命中；候选列表等数组的顺序保持不变。配置不得同时包含大小写归一化后重名的字段，例如同一对象中的 `ROW` 和 `row`。每项使用独立的 `<op_name>_<index>` 结果键，`eng` 的交付件目录与对应结果键同名。失败不缓存，`eng` 交付件快照不完整或读取失败时不启用该项缓存；回放写入失败只记录当前项错误。缓存仅在当前批次内存中有效，不跨批次共享拟合状态，也不改变独立 API 调用的行为。
+**请只使用可信的 JSON 和算子文件。** 在 `theo` 模式下，若 `op_name` 指向 `.py` 文件，工具会在当前 Python 进程中执行该文件，包括模块顶层代码。使用前请检查 JSON 中的路径和对应的代码。profiler CSV 只查找内置算子。
+
+**JSON 重复预测加速：** 同一次 JSON 批量预测中，完整建模配置相同的项只执行一次建模，后续项使用首次成功结果。缓存键包含建模模式、输入输出形状与精度、硬件目标与核数、布局、`input_dict` 及 `extra_param` 等全部配置。配置顶层字段的排列顺序不影响缓存命中。内置算子的对象字段按名称排序。自定义 PyTorch 算子的 `get_inputs` 和关键字参数可以读取字段顺序，因此 `input_dict`、`extra_param` 及其嵌套对象保留原顺序，其他对象字段按名称排序。候选列表等数组始终保留原顺序。配置不得同时包含大小写归一化后重名的字段，例如同一对象中的 `ROW` 和 `row`。每项使用独立的 `<op_name>_<index>` 结果键，`eng` 的交付件目录与对应结果键同名。失败不缓存，`eng` 交付件快照不完整或读取失败时不启用该项缓存；回放写入失败只记录当前项错误。缓存仅在当前批次内存中有效，不跨批次共享拟合状态，也不改变独立 API 调用的行为。
 
 GEMM 等模型包含随机搜索，重复配置共享首次成功搜索结果；跳过重复搜索可能改变后续不同配置的随机搜索轨迹，因此不保证与未缓存时的逐项结果完全一致。`eng` 的 `trace.json` 和性能 CSV 同样回放首次预测的内容，不重新执行仿真。此优化不改变模型公式、搜索参数或仿真逻辑；缓存占用的内存随不同成功配置及其交付件总大小增长。
 
@@ -68,22 +70,24 @@ GEMM 等模型包含随机搜索，重复配置共享首次成功搜索结果；
 
 | 字段 | 类型 | 必填 | 说明 |
 |------|------|------|------|
-| `op_name` | string | 是 | 算子名称，如 `"MatMul"`、`"Add"` |
+| `op_name` | string | 是 | 内置算子名称，如 `"MatMul"`、`"Add"`。在 `theo` 模式下也可填写本地 PyTorch 文件路径，如 `"./kernels/my_add.py"`。相对路径以输入 JSON 所在目录为准。 |
 | `input_shapes` | list[list[int]] | 是* | 各输入 Tensor 的形状，如 `[[2048, 512], [512, 1024]]` |
 | `output_shapes` | list[list[int]] | 是* | 各输出 Tensor 的形状 |
 | `input_precision` | list[string] | 是 | 各输入 Tensor 的数据类型，如 `["FLOAT16", "FLOAT16"]` |
 | `output_precision` | list[string] | 是 | 各输出 Tensor 的数据类型 |
-| `core_num` | int | 否 | 指定 AIC 核数；AIV 按芯片 AIV:AIC 比例换算；默认取芯片最大核数 |
+| `target` | object | 未指定 `-s` 时必填 | 硬件目标，可在其中指定 `aic_core_num` 和 `aiv_core_num`，默认使用芯片最大核数 |
 
-`core_num` 表示 AIC 核数，AIV 核数由芯片拓扑决定，可能为 AIC 核数的 2 倍或与 AIC 核数相等。显式 `aic_core_num` / `aiv_core_num` 优先于该换算。
+理论模式指定核数时，AIC 和 AIV 核数应符合芯片的核数比例。
 
 核数必须为正整数。超过芯片对应规格时，工具在 stdout 告警并按芯片上限计算；仅有告警不会导致退出失败。使用 shape/precision 字段时，输入与输出分别检查，每个张量必须有一项对应的精度。
+
+`theo` 模式的 FlashAttention 仅接受二维张量。Q、K、V 和输出的形状依次为 `[S1, D1]`、`[S2, D1]`、`[S2, D2]` 和 `[S1, D2]`。JSON 或 profiler CSV 中维数不符的记录会返回 `ModelConstraint`，其余记录继续预测。
 
 **支持的数据类型：** `FLOAT`、`FLOAT16`、`BF16`、`INT8`、`INT32`、`INT64`
 
 **支持的芯片系列（用于 `-s` 参数）：**
 
-`-s` 的可选型号由内置硬件配置决定，每个型号对应 `arc_config/<soc>/<soc>.yaml` 硬件配置，具体型号可通过 `msopmodeling -h` 查看。当前支持以下系列：
+`-s` 的可选型号可通过 `msopmodeling -h` 查看。`eng` 读取 `arc_config/<soc>/<soc>.yaml`，`theo` 读取 `arc_config/<soc>/theo/arch.yaml`。同一型号可能只提供工程配置。缺少所选模式的配置时，JSON 在对应结果中记录 `InvalidHardware`。Profiler CSV 共用一个芯片，缺少理论配置会在逐行预测前报出型号和缺失路径，返回 `1`。当前支持以下系列：
 
 | 系列 |
 |------|
@@ -92,7 +96,13 @@ GEMM 等模型包含随机搜索，重复配置共享首次成功搜索结果；
 
 如需使用 A3 系列，请使用 A2 当前支持的型号。
 
-`-s` 选择用于预测的硬件配置，包括带宽、算力和核数等参数，并覆盖输入 JSON 中各算子的 `accelerator`。JSON 性能预测时可以省略 `-s`，但此时输入的 JSON 里需配置字段 `accelerator` 的值；CSV 预测必须指定 `-s`。工具按硬件配置的 `arch_family` 和当前建模模式检查算子支持范围，不支持的项记录错误，后续项继续执行。可先使用第 5.1 节的命令查询清单。
+CSV 预测必须通过 `-s` 指定芯片。JSON 预测可以用 `-s` 为整批算子指定芯片，也可以省略 `-s`，在每个算子的顶层提供 `target`。两种方式不能同时使用。
+
+- 选择内建芯片时，可写 `"target": {"type": "builtin", "arch": "950PR_9579"}`。
+- 使用自定义 YAML 时，可写 `"target": {"type": "custom", "config_path": "./chip.yaml"}`。相对路径以输入 JSON 所在目录为准。
+- 核数可在 `target` 中指定，例如 `"target": {"type": "builtin", "arch": "950DT_9582", "aic_core_num": 2, "aiv_core_num": 4}`。省略时使用芯片配置中的核数。
+
+工具按硬件配置的 `arch_family` 和当前建模模式检查算子支持范围，不支持的项记录错误，后续项继续执行。可先使用第 5.1 节的命令查询清单。
 
 
 ### 4.2 示例一：理论极限模式（Add 算子）
@@ -106,8 +116,7 @@ GEMM 等模型包含随机搜索，重复配置共享首次成功搜索结果；
     "input_shapes": [[2048, 2048], [2048, 2048]],
     "output_shapes": [[2048, 2048]],
     "input_precision": ["FLOAT16", "FLOAT16"],
-    "output_precision": ["FLOAT16"],
-    "core_num": 24
+    "output_precision": ["FLOAT16"]
   }
 ]
 ```
@@ -124,7 +133,6 @@ GEMM 等模型包含随机搜索，重复配置共享首次成功搜索结果；
     "output_shapes": [[2048, 1024]],
     "input_precision": ["FLOAT16", "FLOAT16"],
     "output_precision": ["FLOAT32"],
-    "core_num": 24,
     "extra_param": {
       "tuning_candidates": [
         {"tm": 128, "tn": 256, "tk1": 256, "tk0": 64}
@@ -191,7 +199,7 @@ msopmodeling theo -i kernel_details.csv -s <soc-type> -o result_kernel_details
 | `list` | 否  | 指定时查询算子清单；省略时执行性能预测 |
 | `-i / --input` | 预测时必填 | 输入文件路径，按内容识别 JSON 数组、`op_summary` CSV 或 `kernel_details` CSV，与文件名无关；CSV 仅支持 `theo`；`list` 不接受此参数 |
 | `-o / --output` | 否  | 输出目录；`theo` 只写入 `result.json`，`eng` 还会写入与结果键同名的交付件目录；默认在当前工作目录下使用 `msopmodeling_output_{time}`，`time` 为本地时间 `YYYYMMDDHHMMSS`；不存在时自动创建，已存在时直接复用；`list` 不接受此参数 |
-| `-s / --soc-type` | 清单查询、CSV 预测时必填 | 可选值可通过 `msopmodeling -h` 查看；JSON 预测时省略则输入的 JSON 里需配置字段 `accelerator` 的值 |
+| `-s / --soc-type` | 清单查询、CSV 预测时必填 | 可选值可通过 `msopmodeling -h` 查看；JSON 预测时可由每个算子提供 `target`，不能同时指定 `-s` |
 | `-v / --verbose` | 否  | 将日志级别从默认 INFO 调为 DEBUG；日志格式为 `YYYY-MM-DD HH:MM:SS [级别] 消息`。ERROR 及以上写 stderr，其余级别写 stdout；`list` 和版本信息同样写 stdout |
 | `-h / --help` | 否  | 显示帮助信息并退出 |
 | `-V / --version` | 否  | 显示版本和构建信息并退出（全局命令可用） |
@@ -207,6 +215,46 @@ msopmodeling eng  list -s <soc-type>
 
 输出顺序固定为 `Backend`、`SoC`、`Arch family` 和 `Operators`，算子别名跟在主名称后方的圆括号中。同一算子在 `theo`、`eng` 模式下的支持范围可能不同。`list` 不接受 `-i`、`-o`，不执行预测、不写输出文件，`-s` 必填。
 
+### 5.2 用同一组输入评估内置算子和自定义算子
+
+将下面的内容保存为 `cases.json`。两条记录使用相同的 FP16 输入，第一条通过 `op_name` 选择内置 Add，第二条选择自定义 PyTorch 实现。
+
+```json
+[
+  {
+    "op_name": "Add",
+    "input_shapes": [[64, 64], [64, 64]],
+    "input_precision": ["FLOAT16", "FLOAT16"],
+    "output_shapes": [[64, 64]],
+    "output_precision": ["FLOAT16"]
+  },
+  {
+    "op_name": "./my_add.py",
+    "input_shapes": [[64, 64], [64, 64]],
+    "input_precision": ["FLOAT16", "FLOAT16"],
+    "output_shapes": [[64, 64]],
+    "output_precision": ["FLOAT16"]
+  }
+]
+```
+
+在 `cases.json` 所在目录将自定义实现保存为 `my_add.py`。运行示例需要安装 PyTorch（`python -m pip install torch`）。
+
+```python
+def forward(x, y):
+    return x + y
+```
+
+在该目录执行一次批量预测。
+
+```shell
+msopmodeling theo -i cases.json -s 910B1 -o out
+```
+
+在 `out/result.json` 中查看 `Add_0` 和 `my_add_0`。两项的 `latency`、`kernel_body_latency` 和 `memory_traffic` 应相同。自定义算子的结果名称取自文件名去掉 `.py` 后的部分。同名结果按输入顺序编号，缓存按文件路径和建模配置区分。
+
+若需传入构造参数或自定义样例张量，请参见 [PyTorch 文件的入口与参数](pytorch_roofline.md#命令行加载-pytorch-文件)。
+
 ---
 
 ## 6. 查看输出结果
@@ -218,7 +266,11 @@ result_dir/
 └── result.json          # 所有算子的预测结果
 ```
 
-`eng` 工程建模除 `result.json` 外，还为每个算子输出与对应结果键同名的交付件目录。序号按同名算子独立从 0 递增，例如依次输入 Add、MatMul、Add，对应 `Add_0/`、`MatMul_0/`、`Add_1/`。
+执行 `theo` 命令时，若某条请求在 `output_options` 中开启任一导出开关或指定非 `null` 的 `output_dir`，该条请求会返回 `InvalidConfig`，其他条目继续预测。要指定结果目录，请使用 `-o`。
+
+`eng` 工程建模默认在 `result.json` 之外导出 `trace.json` 和性能 CSV。指定顶层 `output_options` 或 IR 的 `extra_param.output` 时，仅导出所选文件，两处不能同时指定。导出文件始终写入与结果键同名的算子目录。序号按同名算子独立从 0 递增，例如依次输入 Add、MatMul、Add，对应 `Add_0/`、`MatMul_0/`、`Add_1/`。
+
+输出策略中的开关须用 JSON 布尔值 `true` 或 `false`，其中 `collect_pipe_utilization` 还允许 `null`。例如 `"output_options": {"export_event_trace": true}` 只启用事件导出。策略中的 `output_dir` 无法覆盖命令行输出目录。
 
 ```text
 result_dir/
@@ -322,7 +374,7 @@ JSON 或 CSV 存在单项失败时，工具先保存成功与失败记录，再�
 
 | 字段 | 含义 |
 |------|------|
-| `op_name` | 校验通过的输入算子名，保留原拼写和别名；工程交付件使用同名，不输出模型实现名 |
+| `op_name` | 内置算子保留输入名称的原拼写和别名，工程交付件使用同名。自定义算子使用文件名去掉 `.py` 后的部分。 |
 | `latency` | 算子总预测时延。`eng` 等于 `kernel_body_latency` 加 `kernel_launch_overhead`；理论建模不估算 kernel 启动开销，等于 `kernel_body_latency` |
 | `cube_flops` | THEO 逻辑图中 Cube 计算的语义浮点操作数；AIC / MIX 算子输出在 `memory_traffic` 之前，纯 Vector（AIV）算子不输出该字段 |
 | `kernel_body_latency` | kernel 主体预测时延，不含启动开销；理论建模中等于 `latency` |
@@ -331,7 +383,7 @@ JSON 或 CSV 存在单项失败时，工具先保存成功与失败记录，再�
 | `active_core_num` | `eng` 每个流水实际使用到的 AIC 核数或 AIV lane 数，键与 `component_latency` 一致；`0` 表示该流水没有事件或未记录核绑定，此时 `component_latency` 保留累计值。`theo` 不输出 |
 | `cube_utilization_rate` | `eng`：各 AIC 核的 Cube 流水忙碌时间之和 ÷（配置的 AIC 核数 × kernel 主体时延）；`theo`：`component_latency.CUBE / latency` |
 | `vec_utilization_rate` | `eng`：各 AIV lane 的 Vector 流水忙碌时间之和 ÷（配置的 AIV lane 数 × kernel 主体时延）；`theo`：`component_latency.VEC / latency` |
-| `memory_traffic` | 按存储路径汇总的搬运字节数，键采用 `<源存储>_2_<目标存储>`，例如 `"L2_2_UB": "4194304B"`。字节数以字符串输出并在尾部追加 `B`。最终输出写回记为 `*_2_GM`；供下游消费的中间结果记为 `*_2_L2`，下一算子按 L2 命中读取 |
+| `memory_traffic` | 按存储路径汇总的搬运字节数，键采用 `<源存储>_2_<目标存储>`，例如 `"L2_2_UB": "4194304B"`。字节数以字符串输出并在尾部追加 `B`。`theo` 将中间结果的 L2 写回记为 `*_2_L2`，最终输出写回记为 `*_2_GM`。最终输出在同一计算图中仍可命中 L2，无需另计一次 L2 写回 |
 | `optimization_hints` | 性能优化提示列表。每项包含 `算子性能影响表征`（访存/计算）、`根因` 和 `瓶颈定位结果`；theo 与 eng 都输出，theo 至少包含一条计算/访存占比的瓶颈提示，eng 额外输出小包搬运提示 |
 | `op_type` | 整个算子的核类型：`AIC` 为 Cube，`AIV` 为 Vector，`MIX` 表示两者都有。无法判定时省略；有顶层签名时位于 `inputs` 前 |
 | `aic_core_num`、`aiv_core_num` | `eng` 结果中配置的 AIC / AIV 核数；`theo` 不输出，核数见各 tileop 的 `core_num` |
@@ -340,6 +392,10 @@ JSON 或 CSV 存在单项失败时，工具先保存成功与失败记录，再�
 | `inputs`、`outputs` | 公开签名的输入、输出张量列表，目前由 Add、MatMul 和 FlashAttention 提供 |
 | `theoretical_analysis` | 逐 tileop 的理论建模明细列表，不表示实际启动了多个 kernel |
 | `source` | 仅 CSV 输入提供，详见 [CSV 结果与错误处理](#61-csv-结果与错误处理) |
+
+#### Kernel 启动开销
+
+工程模型按 kernel 来源选取芯片配置中 `kernel_launch_overhead` 下的系数。TTIR 使用 `triton`。HiVM 输入可通过 `extra_param.kernel_launch_profile` 声明来源，例如 `"triton"`、`"tilelang"` 或 `"ascendc"`。未声明时使用 `others`，若芯片未提供该项则启动开销为 0。显式指定未知来源或没有对应标定的来源会报错。自定义芯片可按来源配置固定开销 `fixed_us` 和每个 block 的开销 `per_block_us`，单位均为微秒。
 
 #### 流水时延
 
@@ -364,7 +420,7 @@ THEO按`max(CUBE, MTE2, FIXPIPE)`估算AIC主体时延。AIV默认允许读写�
 |--------------------------------|------|
 | `op_name` | DSL 中的 tileop 名称，例如 `gemm`、`mul`、`exp` |
 | `op_type` | 当前 tileop 的核类型：`AIC` 或 `AIV`，与顶层整算子分类分开 |
-| `core_num` | 当前条目使用的核数；AIV 条目为按芯片拓扑换算后的 AIV 核数，不是实测活跃核数 |
+| `core_num` | 当前条目使用的核数；AIV 条目为目标配置中的 AIV 核数，不是实测活跃核数 |
 | `latency` | 当前 TileOp 的估时。AIV 向量计算已按 AIV 核数折算，与计入 `component_latency.VEC` 的该条耗时一致。GEMM 等 AIC 算子的子模型已考虑分核，时延可以包含模型内部的输入搬运 |
 | `inputs`、`outputs` | 当前 tileop 的输入、输出张量列表 |
 | `memory_access` | 与当前条目关联的搬运记录列表。若模型未单独记录搬运则可为空，例如向量操作复用已在 UB 的输入 |
@@ -423,3 +479,14 @@ THEO按`max(CUBE, MTE2, FIXPIPE)`估算AIC主体时延。AIV默认允许读写�
 - 已有PyTorch参考实现时，使用[参考实现审核skill](skills/pytorch-reference-audit/SKILL.md)对照AscendC或Triton源码、导出图和THEO结果核对Cube、Vector和DMA。
 
 两个skill随源码仓库提供。
+
+## 9. A5 工程算子建模
+
+根据 Ascend C 的 host tiling 和 kernel 建立或检查 Ascend 950 工程模型时，使用 [A5 算子工程性能建模技能](skills/ascend-c-a5-operator-modeling/SKILL.md)。其中的[可运行示例](skills/ascend-c-a5-operator-modeling/references/dsl_modeling_examples.md)演示如何核对尾块搬运、VF 指令和多读者共享缓冲的复用时机。
+
+### 9.1 COPY 的视图与行距
+
+- 普通 ND 搬运按 `valid_shape` 生效后的范围逐轴检查。显式切片限定可访问的元素，重复全切片仍可用完整的大源供给小目标。若要连续访问跨行的元素，可显式使用扁平切片，例如 `a[0:8]`。
+- `gm_strides` 使用元组或列表，每个 GM 逻辑轴对应一个正整数，单位为元素。支持可在任务和循环内求值的整数表达式，例如 `T.copy(a[:2, 1:5], u, gm_strides=(P, 1))`。当 `P=9` 且元素为 uint8 时，读区间为 `[1, 5)` 和 `[10, 14)`。修改物理行距不会增加可访问的逻辑列数。
+- 各轴均为整数下标时，操作数给出首地址。未指定行距的连续搬运可跨过相邻的完整行，但不能穿过父视图的空洞。声明行距时按有效形状和行距逐行访问。
+- 显式 DMA（`data_copy`、`data_copy_pad`、`data_copy_ub2ub` 和 `multi_copy`）用末层下标确定起点，由描述符决定块长、间隔及补齐。每一段读写都必须落在分配和所有父视图内。嵌套切片按父步长换算起点，描述符步长仍使用指令本身的单位。空搬运不访问内存。非空请求的地址无法组合或越界时，在事件绑定阶段报错，与 L2 开关无关。

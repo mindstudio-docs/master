@@ -1,5 +1,7 @@
 # free_analysis
 
+This document describes idle time cause analysis. It automatically analyzes large idle periods on the device side, identifies their causes, and helps users locate performance issues. It is intended for users who need to diagnose performance problems.
+
 ## 1. Overview
 
 Idle time cause analysis (`free_analysis`) provides automated analysis of significant idle blocks on the device to identify their root causes and help users troubleshoot performance issues. This feature can identify the following scenarios:

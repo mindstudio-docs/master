@@ -1,5 +1,7 @@
 # Memory Snapshot Analysis
 
+This document describes the offline analysis capabilities of the msprof-analyze `pt-snap` subcommand for PyTorch/TorchNPU memory snapshots. It covers snapshot import, shard parsing, peak and unreleased memory queries, and callstack memory tree report generation. It is intended for developers who need to locate high-memory-usage events and analyze unreleased memory.
+
 ## 1. Overview
 
 The `msprof-analyze pt-snap` subcommand provides offline analysis of PyTorch / TorchNPU memory snapshots. A Python API is also available. No separate snapshot analysis package is required.
@@ -22,7 +24,7 @@ If you have not collected a snapshot, follow the guide for your device to record
 - GPU / PyTorch: See the [PyTorch memory snapshot collection guide](https://docs.pytorch.org/docs/stable/torch_cuda_memory.html).
 - Ascend NPU / TorchNPU: See the [Ascend PyTorch memory snapshot guide](https://gitcode.com/Ascend/pytorch/blob/master/docs/en/developer_notes/memory_management/memory_snapshot.md).
 
-### 2.1 Parse Shards and Open Them in MindStudio Insight
+### 2.1 Parsing Shards and Opening Them in MindStudio Insight
 
 Parse a PyTorch / TorchNPU memory snapshot into sharded data that MindStudio Insight can open directly:
 
@@ -40,7 +42,7 @@ Use `--output-dir analysis-output` to select an output parent directory or `--de
 
 Explicitly specify `--format msinsight` for results intended for MindStudio Insight. Without it, sharded import defaults to the native format for CLI analysis. The following sections describe single database import and CLI queries; the complete directory above can also be passed as an analysis target.
 
-### 2.2 Import a Snapshot
+### 2.2 Importing a Snapshot
 
 ```bash
 msprof-analyze pt-snap import snapshot.pkl --no-focus
@@ -50,7 +52,7 @@ The default output is `snapshot.pkl.db` beside the source file. `--no-focus` ski
 
 Use `--output-dir analysis-output` to select an output parent directory. Import may rebuild and replace a database with the same name. `--no-focus` does not prevent replacement; use a separate output directory to preserve existing results.
 
-### 2.3 Inspect Devices and Event Bounds
+### 2.3 Inspecting Devices and Event Bounds
 
 ```bash
 msprof-analyze pt-snap overview snapshot.pkl.db --json
@@ -58,16 +60,16 @@ msprof-analyze pt-snap overview snapshot.pkl.db --json
 
 Check `device_id` and event bounds in `devices` before running subsequent commands. Start here if you already have a database or complete dataset.
 
-### 2.4 Inspect Peaks and Generate Attribution Reports
+### 2.4 Inspecting Peaks and Generating Attribution Reports
 
 ```bash
 msprof-analyze pt-snap query snapshot.pkl.db --device 0 --template-use memory_peak --json
 msprof-analyze pt-snap report peak-memory snapshot.pkl.db --device 0 --metric active --limit 20
 ```
 
-The query returns each memory metric's peak and event ID. The report attributes active memory after the selected peak event to callstacks. Supported metrics are `active`, `allocated`, and `reserved`.
+The query returns each memory metric's peak and event ID. The report attributes active memory after the selected peak event to callstacks. `--metric` accepts `active`, `allocated`, and `reserved`.
 
-### 2.5 Generate an Interactive HTML Memory Tree
+### 2.5 Generating an Interactive HTML Memory Tree
 
 Replace `1234` with an actual event ID returned by the preceding query:
 
@@ -77,7 +79,7 @@ msprof-analyze pt-snap report memory-tree snapshot.pkl.db --device 0 --event-id 
 
 Open `memory-tree.html` in a browser to explore live memory along the call chains after that event.
 
-### 2.6 Import and Analyze Sharded Datasets with the CLI
+### 2.6 Importing and Analyzing Sharded Datasets with the CLI
 
 Import can create a complete dataset containing `manifest.json` and databases partitioned by the number of real events per device:
 
@@ -85,7 +87,7 @@ Import can create a complete dataset containing `manifest.json` and databases pa
 msprof-analyze pt-snap import snapshot.pkl --events-per-slice 500000 --no-focus --json
 ```
 
-The default output directory is `snapshot.pkl.pt-snap-native-v2`. Each shard contains up to the configured number of real events. Add `--device 0` to import only that device or `--output-dir analysis-output` to choose an output parent directory. Sharding does not avoid loading the entire initial pickle; sufficient memory is still required.
+The default output directory is `snapshot.pkl.pt-snap-native-v2`. `500000` specifies that each shard contains 500000 real events. Add `--device 0` to import only that device or `--output-dir analysis-output` to choose an output parent directory. Sharding does not avoid loading the entire initial pickle; sufficient memory is still required.
 
 Pass the complete dataset directory or its `manifest.json` to analysis commands:
 
@@ -104,7 +106,7 @@ msprof-analyze pt-snap query snapshot.pkl.pt-snap-native-v2 --device 0 --templat
 
 `--slice` is for event inspection, not a general option for every query or report. Preserve the entire dataset and directory structure. An individual shard database cannot replace the complete dataset for global analysis. You can also set the complete dataset as the default target using `focus`.
 
-### 2.7 Split Snapshot Files
+### 2.7 Splitting Snapshot Files
 
 `split` produces independently replayable snapshot files, rather than an immediately queryable sharded database dataset. The following command splits each device's snapshot into four slices, using pickle output by default:
 
@@ -181,16 +183,16 @@ An existing SnapshotDB `.db` can be analyzed directly. For an existing complete 
 
 | Command | Purpose |
 | --- | --- |
-| `msprof-analyze pt-snap import` | Parse raw snapshots into a single database or sharded dataset |
-| `msprof-analyze pt-snap split` | Split raw snapshots into replayable files |
-| `msprof-analyze pt-snap overview` | Inspect devices, event bounds, and dataset overview |
-| `msprof-analyze pt-snap metadata` | Inspect import metadata and status |
-| `msprof-analyze pt-snap query` | Discover templates, inspect parameters, and execute queries |
-| `msprof-analyze pt-snap report memory-tree` | Generate a callstack memory tree after a selected event |
-| `msprof-analyze pt-snap report peak-memory` | Generate peak memory attribution |
-| `msprof-analyze pt-snap focus` | Inspect or set the default analysis target |
-| `msprof-analyze pt-snap config` | Inspect or clear legacy global configuration |
-| `msprof-analyze pt-snap capabilities` | Inspect versions, query templates, and capability contracts |
+| `msprof-analyze pt-snap import` | Parses raw snapshots into a single database or sharded dataset |
+| `msprof-analyze pt-snap split` | Splits raw snapshots into replayable files |
+| `msprof-analyze pt-snap overview` | Inspects devices, event bounds, and dataset overview |
+| `msprof-analyze pt-snap metadata` | Inspects import metadata and status |
+| `msprof-analyze pt-snap query` | Discovers templates, inspects parameters, and executes queries. |
+| `msprof-analyze pt-snap report memory-tree` | Generates a callstack memory tree after a selected event |
+| `msprof-analyze pt-snap report peak-memory` | Generates peak memory attribution |
+| `msprof-analyze pt-snap focus` | Inspects or sets the default analysis target |
+| `msprof-analyze pt-snap config` | Inspects or clears legacy global configuration |
+| `msprof-analyze pt-snap capabilities` | Inspects versions, query templates, and capability contracts |
 
 ```bash
 msprof-analyze pt-snap --help
@@ -205,19 +207,19 @@ All leaf commands in the table support `--json` for machine-readable output; rea
 
 `TARGET` below means a `.db`, complete dataset directory, or `manifest.json`. Commands with an optional target resolve it in this order: explicit path, `PT_SNAP_DB_PATH`, the nearest `.pt-snap/focus.json` found by searching upward from the working directory, and legacy global configuration. When passing an explicit target, also specify `--device` as appropriate; device settings from another target are not inherited. Select one device for multi-device data; peaks from different devices are not summed.
 
-### 4.2 import: Parse Snapshots
+### 4.2 `import`: Parsing Snapshots
 
 Syntax: `msprof-analyze pt-snap import SNAPSHOT [OPTIONS]`. `SNAPSHOT` is a trusted `.pkl` or `.pickle` file.
 
 | Option | Default and Description |
 | --- | --- |
-| `--output-dir`, `-o` | Output parent directory; defaults to the source directory |
-| `--device`, `-d` | Import only the selected device; otherwise process available devices |
-| `--no-focus` | Disabled by default: import updates the project target; enable to skip that update |
-| `--force` | Disabled by default; rebuild single/native output, but never replace existing compatibility output |
-| `--events-per-slice` | No sharding by default; a positive number of real events per device shard |
-| `--format` | Defaults to `single-db` without a slice capacity, or `pt-snap-native-v2` with one; also accepts `msinsight` / `compatibility-v1` |
-| `--json` | Structured output paths, format, reuse status, and related information |
+| `--output-dir`, `-o` | Sets the output parent directory. The default is the source directory. |
+| `--device`, `-d` | Imports only the selected device. If this option is not specified, all available devices are processed. |
+| `--no-focus` | Disabled by default. When enabled, import does not update the project default analysis target. |
+| `--force` | Disabled by default. When enabled, rebuilds single-database or native sharded output, but never replaces existing compatibility-format output. |
+| `--events-per-slice` | No sharding is performed by default. When set to a positive integer, specifies the number of real events per device shard. |
+| `--format` | Defaults to `single-db` when no slice capacity is specified and to `pt-snap-native-v2` when a slice capacity is specified. Valid values are `single-db`, `pt-snap-native-v2`, `msinsight`, and `compatibility-v1`. |
+| `--json` | Outputs structured result information, including output paths, format, and reuse status. |
 
 `single-db` cannot be combined with `--events-per-slice`. Explicit `pt-snap-native-v2` requires a capacity. Existing results can be reused when cache conditions hold; use `--force` to rebuild explicitly. Compatibility output has separate conflict checks; choose a new output location when it already exists.
 
@@ -229,22 +231,22 @@ msprof-analyze pt-snap import snapshot.pkl --events-per-slice 500000 --format pt
 msprof-analyze pt-snap import snapshot.pkl --force --no-focus
 ```
 
-### 4.3 split: Split Snapshots
+### 4.3 `split`: Splitting Snapshots
 
 Syntax: `msprof-analyze pt-snap split SNAPSHOT --output NEW_DIR [STRATEGY] [OPTIONS]`.
 
 | Option | Default and Description |
 | --- | --- |
-| `--output`, `-o` | Required; the directory must not exist and its parent must exist |
-| `--device`, `-d` | Split only the selected device; otherwise process available devices |
-| `--slices`, `-s` | Positive slice count per device; choose this or `--max-entries` |
-| `--max-entries`, `-m` | Positive maximum original trace entries per slice; choose this or `--slices` |
-| `--format` | `pickle` by default; accepts `pickle` or `json` |
-| `--json` | Print the result manifest as JSON; does not change generated file format |
+| `--output`, `-o` | Required. The output directory must not exist, and its parent directory must exist. |
+| `--device`, `-d` | Splits only the selected device. If this option is not specified, all available devices are processed. |
+| `--slices`, `-s` | Specifies a positive number of slices per device. Use this option or `--max-entries`. |
+| `--max-entries`, `-m` | Specifies a positive maximum number of original trace entries per slice. Use this option or `--slices`. |
+| `--format` | `pickle` by default. Valid values are `pickle` and `json`. |
+| `--json` | Prints the resulting manifest as JSON. It does not change the generated file format. |
 
 See the quick start for both strategies. File names follow `<source-stem>__device-<device>__slice-<index>.pkl` or `.json`. `--format json` selects file contents; `--json` selects command output.
 
-### 4.4 overview: Inspect Data
+### 4.4 `overview`: Inspecting Data
 
 Syntax: `msprof-analyze pt-snap overview [TARGET] [--json]`.
 
@@ -255,7 +257,7 @@ msprof-analyze pt-snap overview snapshot.pkl.db --json
 msprof-analyze pt-snap overview snapshot.pkl.pt-snap-native-v2/manifest.json --json
 ```
 
-### 4.5 metadata: Inspect Import Records
+### 4.5 `metadata`: Inspecting Import Records
 
 Syntax: `msprof-analyze pt-snap metadata [TARGET] [--json]`.
 
@@ -265,26 +267,26 @@ Inspect import status, status reasons, and available metadata to investigate pro
 msprof-analyze pt-snap metadata snapshot.pkl.db --json
 ```
 
-### 4.6 query: Query Data
+### 4.6 `query`: Querying Data
 
 Syntax: `msprof-analyze pt-snap query [TARGET] [OPTIONS]`.
 
 | Option | Default and Description |
 | --- | --- |
-| `--list` | List query templates; no target required |
-| `--category` | Filter by `basic`, `statistical`, or `business`; specifying only a category lists that category |
-| `--template-info` | Inspect parameters, defaults, output schema, and dataset support without executing a query |
-| `--template-use` | Execute the named template |
-| `--params` | Template parameters as a JSON object string; keys are case sensitive |
-| `--device` | Select a device, otherwise resolve using target configuration and available devices |
-| `--slice` | Dataset shard index for event inspection, not a general cross-shard filter |
-| `-n` | Unlimited by default; values <= 0 also mean unlimited; not an execution work budget |
-| `--exact-total` | Disabled by default; compute an exact matching-row count at additional query cost |
-| `--timeout` | Seconds; defaults to `PT_SNAP_QUERY_TIMEOUT`, or unlimited if unset; <= 0 disables |
-| `--max-work-rows` | Dataset work row budget, described below |
-| `--max-work-bytes` | Dataset work byte budget, described below |
-| `--max-scratch-db-bytes` | Dataset derived database budget, described below |
-| `--json` | Structured query results and available completeness information |
+| `--list` | Lists query templates. No analysis target is required. |
+| `--category` | Filters templates by `basic`, `statistical`, or `business`. If only a category is specified, templates in that category are listed. |
+| `--template-info` | Shows the parameters, defaults, output schema, and dataset support for the specified template without executing a query. |
+| `--template-use` | Executes the named template. |
+| `--params` | Specifies template parameters as a JSON object string. Keys are case sensitive. |
+| `--device` | Selects a device. If this option is not specified, the device is resolved from the target configuration and available devices. |
+| `--slice` | Specifies a dataset shard index for event inspection only. It is not a general cross-shard filter. |
+| `-n` | Sets no output row limit by default. Values less than or equal to `0` also mean unlimited. This option is not an execution work budget. |
+| `--exact-total` | Disabled by default. When enabled, computes an exact matching-row count and may increase query cost. |
+| `--timeout` | Sets the query deadline in seconds. The default is `PT_SNAP_QUERY_TIMEOUT`; if the variable is unset, the deadline is unlimited. Values less than or equal to `0` disable the timeout. |
+| `--max-work-rows` | Sets the dataset work row budget. For details, see [Shared Query and Report Resource Limits](#49-shared-query-and-report-resource-limits). |
+| `--max-work-bytes` | Sets the dataset work byte budget. For details, see [Shared Query and Report Resource Limits](#49-shared-query-and-report-resource-limits). |
+| `--max-scratch-db-bytes` | Sets the dataset derived database budget. For details, see [Shared Query and Report Resource Limits](#49-shared-query-and-report-resource-limits). |
+| `--json` | Outputs structured query results and available completeness information. |
 
 ```bash
 msprof-analyze pt-snap query --list --category basic --json
@@ -293,7 +295,7 @@ msprof-analyze pt-snap query snapshot.pkl.db --device 0 --template-use event --p
 msprof-analyze pt-snap query snapshot.pkl.db --device 0 --template-use active_blocks_at_event --params '{"event_id":1234,"min_size":1048576}' -n 20 --json
 ```
 
-Single-quoted JSON examples work in Bash and PowerShell; use the appropriate escaping for other shells. Replace example event IDs with valid IDs. Template `limit` / `offset` parameters control pagination; `-n` limits caller output and does not replace pagination or work budgets.
+Single-quoted JSON examples work in Bash and PowerShell; use the appropriate escaping for other shells. Replace example event IDs with valid IDs. `--params` uses `limit` / `offset` for template pagination; `-n` limits caller output and does not replace pagination or work budgets.
 
 #### 4.6.1 All Query Templates
 
@@ -315,20 +317,20 @@ Single-quoted JSON examples work in Bash and PowerShell; use the appropriate esc
 
 All templates except `event_frames` declare support for complete sharded datasets. Inspect `--template-info` for full fields, sorting choices, and boundary semantics. Dataset support does not make an individual shard a complete snapshot. Missing original structured frame information cannot be recovered from text alone.
 
-### 4.7 report memory-tree: Callstack Memory Trees
+### 4.7 `report memory-tree`: Callstack Memory Trees
 
 Syntax: `msprof-analyze pt-snap report memory-tree [TARGET] --event-id ID [OPTIONS]`.
 
 | Option | Default and Description |
 | --- | --- |
-| `--event-id` | Required; active memory after the selected event |
-| `--device`, `-d` | Select a device |
-| `--include-static` / `--exclude-static` | Include static memory by default |
-| `--min-size` | Minimum individual block size in bytes; default 0 |
-| `--format` | `text` by default; `text` or `html`, both on standard output |
-| `--timeout` | Query deadline in seconds; <= 0 disables |
-| `--max-work-rows` / `--max-work-bytes` / `--max-scratch-db-bytes` | Shared dataset limits, described below |
-| `--json` | Structured report; only compatible with text format |
+| `--event-id` | Required. Analyzes active memory after the selected event. |
+| `--device`, `-d` | Selects the device to analyze. |
+| `--include-static` / `--exclude-static` | Specifies whether to include static memory. Static memory is included by default. |
+| `--min-size` | Sets the minimum individual block size in bytes. The default is `0`. |
+| `--format` | `text` by default. Valid values are `text` and `html`; both are written to standard output. |
+| `--timeout` | Sets the query deadline in seconds. Values less than or equal to `0` disable the timeout. |
+| `--max-work-rows` / `--max-work-bytes` / `--max-scratch-db-bytes` | Set shared dataset resource limits. For details, see [Shared Query and Report Resource Limits](#49-shared-query-and-report-resource-limits). |
+| `--json` | Outputs a structured report. This option is compatible only with `text` format. |
 
 ```bash
 msprof-analyze pt-snap report memory-tree snapshot.pkl.db --device 0 --event-id 1234 --exclude-static --min-size 1048576
@@ -338,21 +340,21 @@ msprof-analyze pt-snap report memory-tree snapshot.pkl.pt-snap-native-v2 --devic
 
 Supports single databases and complete datasets. Available tree detail depends on the stored frames. Redirect HTML output to a file and open it in a browser.
 
-### 4.8 report peak-memory: Peak Attribution
+### 4.8 `report peak-memory`: Peak Attribution
 
 Syntax: `msprof-analyze pt-snap report peak-memory [TARGET] [OPTIONS]`.
 
 | Option | Default and Description |
 | --- | --- |
-| `--device`, `-d` | Select a device |
-| `--metric` | `active` by default; `active`, `allocated`, or `reserved` selects the peak event |
-| `--include-static` / `--exclude-static` | Include the static memory group by default |
-| `--limit`, `-n` | Default 20 dynamic callstack groups; static/preexisting groups are additional |
-| `--stack-bytes` | Default -1 for full text; 0 for identity only, positive values limit UTF-8 bytes per callstack text |
-| `--start-id` / `--end-id` | Optional real event bounds for peak selection |
-| `--timeout` | One deadline for the entire report, in seconds; <= 0 disables |
-| `--max-work-rows` / `--max-work-bytes` / `--max-scratch-db-bytes` | Shared dataset limits, described below |
-| `--json` | Structured report, including coverage and truncation information |
+| `--device`, `-d` | Selects the device to analyze. |
+| `--metric` | Specifies the metric used to select the peak event. The default is `active`; valid values are `active`, `allocated`, and `reserved`. |
+| `--include-static` / `--exclude-static` | Specifies whether to include static memory. Static memory is included by default. |
+| `--limit`, `-n` | Sets the maximum number of dynamic callstack groups to report. The default is `20`. Static and preexisting groups are reported in addition. |
+| `--stack-bytes` | Controls the number of UTF-8 bytes retained for each callstack text. The default is `-1`, which retains the full text. `0` retains identity information only; positive values set the byte limit. |
+| `--start-id` / `--end-id` | Restrict peak selection to an optional real event range. |
+| `--timeout` | Sets one deadline for the entire report, in seconds. A value less than or equal to `0` disables the timeout. |
+| `--max-work-rows` / `--max-work-bytes` / `--max-scratch-db-bytes` | Set shared dataset resource limits. For details, see [Shared Query and Report Resource Limits](#49-shared-query-and-report-resource-limits). |
+| `--json` | Outputs a structured report that includes coverage and truncation information. |
 
 ```bash
 msprof-analyze pt-snap report peak-memory snapshot.pkl.db --device 0 --metric reserved --start-id 100 --end-id 700 --limit 20 --stack-bytes 2048 --timeout 10 --json
@@ -366,23 +368,23 @@ These options apply to `query`, `report memory-tree`, and `report peak-memory`. 
 
 | Option | Default | Environment Variable and Constraints |
 | --- | --- | --- |
-| `--max-work-rows` | 100000 | `PT_SNAP_MAX_WORK_ROWS`; positive cumulative fetched/output work rows |
-| `--max-work-bytes` | 67108864 (64 MiB) | `PT_SNAP_MAX_WORK_BYTES`; positive cumulative serialized work bytes |
-| `--max-scratch-db-bytes` | 536870912 (512 MiB) | `PT_SNAP_MAX_SCRATCH_DB_BYTES`; 0 disables derived databases; otherwise 4096–4294967296 |
+| `--max-work-rows` | `100000` | `PT_SNAP_MAX_WORK_ROWS`. The value must be a positive integer that limits cumulative fetched and output work rows. |
+| `--max-work-bytes` | `67108864` (64 MiB) | `PT_SNAP_MAX_WORK_BYTES`. The value must be a positive integer that limits cumulative serialized work bytes. |
+| `--max-scratch-db-bytes` | `536870912` (512 MiB) | `PT_SNAP_MAX_SCRATCH_DB_BYTES`. `0` disables derived databases; otherwise, the value must be in the range 4096–4294967296. |
 
-Explicit options override the corresponding environment variables. Adjust the budget identified by an error; increasing `-n` does not increase work budgets. Queries composed within a report share the relevant budgets. Query/report timeout defaults to `PT_SNAP_QUERY_TIMEOUT`, or unlimited when unset.
+Explicit options override the corresponding environment variables. Adjust the budget identified by an error; increasing `-n` does not increase work budgets. Queries composed within a report share the relevant budgets. The `--timeout` for queries and reports reads `PT_SNAP_QUERY_TIMEOUT` when unset; if the variable is unset, time is unlimited.
 
-### 4.10 focus: Default Analysis Target
+### 4.10 `focus`: Default Analysis Target
 
 Syntax: `msprof-analyze pt-snap focus [TARGET] [OPTIONS]`.
 
 | Option | Default and Description |
 | --- | --- |
-| `TARGET` | Omit with no device option to inspect the current target; provide a path to set it |
-| `--device`, `-d` | Set the device; without a path, update the current target's device setting |
-| `--session` | Validate the path and print a shell export; does not modify the parent environment; incompatible with `--device` and `--global` |
-| `--global` | Save to legacy global configuration instead of project `.pt-snap/focus.json` |
-| `--json` | Structured state; session mode returns environment information |
+| `TARGET` | Displays the current target when this option is omitted and no device option is specified; sets the target when a path is specified. |
+| `--device`, `-d` | Sets the device. If no path is specified, updates the device setting of the current target. |
+| `--session` | Validates the path and prints a shell `export` command for the current session. It does not modify the parent process environment and cannot be used with `--device` or `--global`. |
+| `--global` | Saves the target to the legacy global configuration instead of the project `.pt-snap/focus.json`. |
+| `--json` | Outputs structured state. In session mode, it returns environment variable information. |
 
 ```bash
 msprof-analyze pt-snap focus --json
@@ -394,16 +396,16 @@ msprof-analyze pt-snap focus snapshot.pkl.db --global --device 0
 
 Text output from `--session` uses POSIX shell syntax. PowerShell users can read the path from JSON output and set `$env:PT_SNAP_DB_PATH`. A session path does not carry device configuration; specify the device in subsequent commands.
 
-### 4.11 config: Legacy Global Configuration
+### 4.11 `config`: Legacy Global Configuration
 
 Syntax: `msprof-analyze pt-snap config [OPTIONS]`. This manages legacy global configuration, not project focus or environment variables.
 
 | Option | Description |
 | --- | --- |
-| No options | Show global configuration |
-| `--path` | Show the global configuration file path |
-| `--clear` | Clear global configuration without deleting analysis databases |
-| `--json` | Structured output |
+| No options | Shows the global configuration. |
+| `--path` | Shows the path to the global configuration file. |
+| `--clear` | Clears the global configuration without deleting analysis databases. |
+| `--json` | Outputs structured results. |
 
 ```bash
 msprof-analyze pt-snap config --json
@@ -413,7 +415,7 @@ msprof-analyze pt-snap config --clear
 
 Run `--path` and `--clear` separately. If both are passed, displaying the path takes precedence and no clearing occurs.
 
-### 4.12 capabilities: Capability Catalog
+### 4.12 `capabilities`: Capability Catalog
 
 Syntax: `msprof-analyze pt-snap capabilities [--json]`. No analysis target is required.
 

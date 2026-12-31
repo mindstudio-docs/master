@@ -148,7 +148,7 @@ For detailed interface definitions, see [C API Reference](../api_reference/c_api
 
 ### Q16: What Additional Installation Do the Python Samples Require?
 
-The Python samples (`python_monitor` and `python_mstx_monitor`) additionally depend on the PyTorch framework and the TorchNPU plugin. See [TorchNPU Software Installation](https://gitcode.com/Ascend/pytorch/blob/master/docs/en/installation_guide/building_from_source.md).
+The Python samples (`python_monitor` and `python_mstx_monitor`) additionally depend on the PyTorch framework and the TorchNPU plugin. See [TorchNPU Software Installation](https://www.hiascend.com/en-sg/developer/software/ai-frameworks/pytorch/download).
 
 ### Q17: What Is the Activity Buffer and How Do I Manage It?
 

@@ -1,8 +1,10 @@
 # Communication Statistics for Ultra-Large Clusters
 
+This document describes communication statistics for ultra-large clusters. It uses `cluster_statistic` to aggregate communication details for each rank into communication duration, transfer metrics, and cross-rank operator duration statistics, and is intended for users who need to compare rank communication performance and identify slow ranks.
+
 ## 1. Overview
 
-Use `cluster_statistic` to analyze communication in ultra-large clusters. It summarizes communication time, transmission metrics, and operator durations across ranks so you can compare rank performance and identify slow ranks.
+Use `cluster_statistic` to analyze communication in ultra-large clusters. It aggregates communication details into communication duration, transfer metrics, and cross-rank operator duration statistics so you can compare rank performance and identify slow ranks.
 
 ## 2. Data Preparation
 
@@ -22,10 +24,10 @@ The example writes results to `./statistic_output/cluster_analysis_output/cluste
 
 | Table | Purpose |
 | --- | --- |
-| `CommTimeStatistic` | Summarizes total communication, transfer, wait, synchronization, and idle times by step, rank, and communication domain. |
-| `TransitStatistic` | Summarizes transfer size, transfer time, bandwidth, and packet size distribution by step, rank, communication domain, and transport type. |
-| `CommOpStatistic` | Summarizes total, minimum, and maximum durations across ranks by step, communication domain, and full operator name. It also records the ranks with the minimum and maximum durations and the number of ranks with valid durations. |
-| `CommunicationGroupMapping` | Records communication domains, communication types, rank sets, and parallel group information. Join this table to the statistics tables on `group_name`. |
+| `CommTimeStatistic` | Aggregates total communication, transfer, wait, synchronization, and idle durations by step, rank, and communication group. |
+| `TransitStatistic` | Aggregates transfer volume, duration, bandwidth, and packet-size distribution by step, rank, communication group, and transport type. |
+| `CommOpStatistic` | Aggregates total, minimum, and maximum durations across ranks by step, communication group, and complete operator name. It also records the corresponding ranks and the number of ranks with valid durations. |
+| `CommunicationGroupMapping` | Records communication groups, communication types, rank sets, and parallel group information. Join this table to the statistics tables on `group_name`. |
 | `ClusterBaseInfo` | Records basic cluster information, such as parallel strategy parameters, when cluster configuration is available. |
 | `ClusterStepTraceTime` | Records the breakdown of iteration durations by rank or stage. |
 | `HostInfo` | Records host IDs and names. |
@@ -41,7 +43,7 @@ If a source table lacks a `step` column, the command uses the string `step` as t
 | --- | --- |
 | `step` | Step identifier. |
 | `rank_id` | Global rank ID. |
-| `group_name` | Communication domain identifier. |
+| `group_name` | communication group identifier. |
 | `comm_total_time` | Sum of communication operator durations, in ms. |
 | `comm_transit_time` | Sum of communication operator transfer times, in ms. |
 | `comm_wait_time` | Sum of communication operator wait times, in ms. |
@@ -54,10 +56,10 @@ If a source table lacks a `step` column, the command uses the string `step` as t
 | --- | --- |
 | `step` | Step identifier. |
 | `rank_id` | Global rank ID. |
-| `group_name` | Communication domain identifier. |
+| `group_name` | communication group identifier. |
 | `band_type` | Transport type, such as `RDMA`. |
-| `transit_size` | Total amount of data transferred, in MB. |
-| `transit_time` | Total transfer time, in ms. |
+| `transit_size` | Aggregated transfer volume, in MB. |
+| `transit_time` | Aggregated transfer duration, in ms. |
 | `bandwidth` | Aggregate bandwidth, in GB/s. When transfer time is greater than zero, this is `transit_size / transit_time`. |
 | `package_distribution` | JSON array sorted by packet size in ascending order. Each element contains `package_size` in MB and `count`, the number of transfers for that size. |
 
@@ -66,7 +68,7 @@ If a source table lacks a `step` column, the command uses the string `step` as t
 | Field | Description |
 | --- | --- |
 | `step` | Step identifier. |
-| `group_name` | Communication domain identifier. |
+| `group_name` | communication group identifier. |
 | `op_name` | Full communication operator name, including any original suffix. |
 | `total_time` | Sum of valid durations for this operator across ranks, in ms. |
 | `min_time` | Minimum valid duration for this operator across ranks, in ms. |

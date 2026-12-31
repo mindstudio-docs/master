@@ -1,8 +1,10 @@
 # pp_chart
 
+This document describes PP chart data analysis, covering PP chart data collection, analysis with msprof-analyze, and presentation in MindStudio Insight. It is intended for users who need to analyze pipeline layout in the PP domain and key communication and forward/backward durations.
+
 ## 1. Overview
 
-This document describes how to collect pipeline parallelism (PP) chart data, use MindStudio Profiler Analyze (msprof_analyze) to analyze the PP chart, and use MindStudio Insight to display the PP chart for data analysis.
+This document describes how to collect pipeline parallelism (PP) chart data, use MindStudio Profiler Analyze (`msprof-analyze`) to analyze the PP chart, and use MindStudio Insight to display the PP chart for data analysis.
 
 The pp chart data analysis (`pp_chart`) feature provides a visual representation of the actual pipeline layout within the PP domain, enabling the analysis of global communication as well as key forward and backward durations. Currently, PP parallelism strategies for transformer models, such as `1F1B` and `DualPipeV`, cannot be visualized.
 
@@ -164,8 +166,8 @@ You do not need to focus on the specific meanings of these fields. The data can 
 
 Import the analyzed profile data into MindStudio Insight, click **Generate** on the **Summary** page, and configure the parameters as shown in the following figure.
 
-![Procedure](../figures/pp_chart_operation_steps.png)
+![Screenshot of configuring pp_chart analysis parameters on the MindStudio Insight Summary page after clicking Generate](../figures/pp_chart_operation_steps.png)
 
 The following figure shows the visualization result after the PP chart analysis is completed by using `pp_chart`.
 
-![Procedure](../figures/pp_chart_effect.png)
+![PP chart displayed in MindStudio Insight after pp_chart analysis, showing the forward and backward color blocks for each rank](../figures/pp_chart_effect.png)

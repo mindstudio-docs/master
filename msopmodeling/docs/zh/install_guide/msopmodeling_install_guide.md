@@ -45,6 +45,12 @@ msopmodeling -V
 成功安装后，`--help` 显示命令行帮助信息，`--version` / `-V` 输出版本、Git 提交 ID、版权、许可证及构建信息。
 wheel 的时间为构建时记录的 UTC 时间；源码可编辑安装的时间为最近一次可编辑安装构建时记录的 UTC 时间。
 
+### 3.3 VF 仿真依赖（vfsimulator）
+
+950 系列等算子的 VF（向量函数）代价模型使用 `msopmodeling` 内置的私有 `vfsimulator`。wheel 和可编辑安装均无需额外安装该依赖。安装或卸载 `msopmodeling` 不会覆盖或删除独立安装的 `vfsimulator`。
+
+如果运行时提示无法加载内置 `vfsimulator`，请重新安装 `msopmodeling`。源码环境请在仓库根目录执行 `pip install -e .`。
+
 ---
 
 ## 4. 源码安装（开发者）

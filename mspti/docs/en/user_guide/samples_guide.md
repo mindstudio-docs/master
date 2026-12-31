@@ -8,7 +8,7 @@ This document provides msPTI sample sets to help you understand and use the msPT
 
 > [!NOTE]
 >
-> For details about Ascend product models, see [Ascend Product Models](https://www.hiascend.com/document/detail/en/AscendFAQ/ProduTech/productform/hardwaredesc_0001.html).
+> For details about Ascend product models, see [Ascend Product Models](https://www.hiascend.com/en-sg/document/detail/en/AscendFAQ/ProduTech/productform/docs/en/common-ref/product_form.md).
 
 <!-- npu="950" id1 -->
 - Ascend 950PR and 950DT products: supported
@@ -33,10 +33,10 @@ This document provides msPTI sample sets to help you understand and use the msPT
 
 **Environment Preparation**
 
-- For hardware environment requirements, see [Ascend Product Models](https://www.hiascend.com/document/detail/en/AscendFAQ/ProduTech/productform/hardwaredesc_0001.html).
+- For hardware environment requirements, see [Ascend Product Models](https://www.hiascend.com/en-sg/document/detail/en/AscendFAQ/ProduTech/productform/docs/en/common-ref/product_form.md).
 
 - For details about the software environment, see [CANN Quick Installation](https://www.hiascend.com/en/cann/download) to install the CANN Toolkit and ops operator package of the corresponding version and configure the CANN environment variables.
-- The msPTI Python API samples depend on the PyTorch framework and TorchNPU plugin. Ensure that they are installed. For details, see [TorchNPU Software Installation](https://gitcode.com/Ascend/pytorch/blob/master/docs/en/installation_guide/building_from_source.md).
+- The msPTI Python API samples depend on the PyTorch framework and TorchNPU plugin. Ensure that they are installed. For details, see [TorchNPU Software Installation](https://www.hiascend.com/en-sg/developer/software/ai-frameworks/pytorch/download).
 
 **Constraints**
 

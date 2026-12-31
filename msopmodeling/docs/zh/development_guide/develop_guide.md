@@ -85,6 +85,12 @@ version = "x.y.z"
 3. 检查 `dist/` 下 wheel 文件名中的版本号。
 4. 安装后执行 `msopmodeling -V`（或 `msopmodeling --version`），确认与 wheel 包名版本一致。
 
+### 3.2 vfsimulator 随包安装
+
+`build.py` 将 `third_party/wheels/vfsimulator-0.6.0.dev2-py3-none-any.whl` 展开到 `msopmodeling._internal._vendor.vfsimulator`，同时重写包内的绝对导入。原始 wheel 和环境中独立安装的 `vfsimulator` 不受影响。
+
+从源码运行 VF 用例前，先执行 `pip install -e .`。可编辑安装将私有依赖写入当前环境的 `site-packages`；更新自带 wheel 后需重新执行安装命令。
+
 ---
 
 ## 4. 执行UT测试
@@ -140,9 +146,9 @@ msopmodeling/
 │           ├── ops/                   # 算子模型实现
 │           │   ├── eng/               # 工程模式算子
 │           │   └── theo/              # 理论模式算子
-│           └── third_party/           # 随包分发的第三方 wheel
 ├── tests/                             # 宿主应用与集成测试
 ├── docs/                              # 用户文档
+├── third_party/                       # 仓库自带的第三方预构建 wheel
 ├── build.py                           # 构建脚本
 ├── download_dependencies.py           # 依赖下载脚本
 ├── dependencies.json                  # 依赖声明

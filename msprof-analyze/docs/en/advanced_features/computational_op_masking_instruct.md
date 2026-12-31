@@ -1,5 +1,7 @@
 # computational_op_masking
 
+This document describes the purpose and usage of cluster operator overlap linearity analysis. It measures, at step granularity, the duration and ratio of communication operators overlapped by compute operators, and compares metrics across ranks to locate performance bottlenecks. It is intended for users of `msprof-analyze` who analyze cluster profile data.
+
 ## 1. Overview
 
 Large-scale cluster scenarios involve multiple compute nodes and massive amounts of data. Single-rank profile data statistics and analysis cannot evaluate the overlap degree of overall cluster operator execution.
@@ -32,10 +34,10 @@ msprof-analyze -m computational_op_masking [--export_type <export_type>] [--step
 
 | Option | Required/Optional | Description |
 |--------|-------------------|-------------|
-| -m | Required | Specifies the analysis feature. Set it to `computational_op_masking` to enable fine-grained breakdown of cluster profile data. |
+| -m | Required | Specifies the analysis feature. Set it to `computational_op_masking` to enable cluster operator overlap linearity analysis. |
 | --export_type | Optional | Specifies the output file format. Currently, only the `db` format is supported. |
-| --step_id | Optional | Specifies the step ID for which results will be saved. If not specified, results for all steps are output by default. |
-| --parallel_types | Optional | Specifies the extent to which communication operators are overlapped by compute operators across different parallelism modes. For example, "edp,dp;dp;edp" represents [('edp','dp'), ('dp',), ('edp',)]. |
+| --step_id | Optional | Specifies the step ID whose results are saved. If not configured, results for all steps are output by default. Example: `--step_id=1`. |
+| --parallel_types | Optional | Defines the parallel relationship of communication operators on the timeline, which is used to calculate the communication overlap ratio.<br>Configuration format: separate multiple parallel stages with semicolons (`;`), and separate multiple parallel groups (hybrid parallelism) in each stage with commas (`,`). For example, `--parallel_types "tp,dp;dp"`.<br>You can obtain the value of this parameter from the `group_name` value of the `parallel_group_info` field in the `META_DATA` table in the collected profile data file `ascend_pytorch_profiler_{Rank_ID}.db`. |
 | -d | Required | Specifies the parent directory of the cluster profile data files. |
 | -o | Optional | Specifies the analysis result output directory. If not specified, results are saved to the directory specified by `-d`. |
 
@@ -46,7 +48,7 @@ For details about more options, see [Command-line Options and Parameters](./READ
 Perform operator overlap linearity analysis of cluster profile data.
 
 ```bash
-msprof-analyze -m computational_op_masking --export_type db --step_id 11 --parallel_types "edp,dp;dp;edp" -d ./xxx/cluster_data -o ./xxx/output_path
+msprof-analyze -m computational_op_masking --export_type db --step_id 11 --parallel_types "tp,dp;dp" -d ./xxx/cluster_data -o ./xxx/output_path
 ```
 
 **Output Description**

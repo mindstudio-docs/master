@@ -1,5 +1,7 @@
 # calibrate_npu_gpu
 
+This document describes NPU and GPU profile data breakdown and comparison. It explains how to automatically align GPU and NPU module hierarchies, calculate duration ratios for the same modules, and generate an Excel comparison report. It is intended for developers who need cross-platform performance calibration and bottleneck analysis.
+
 ## 1. Overview
 
 MindStudio Profiler Analyze (`msprof-analyze`) provides the `calibrate_npu_gpu` feature to automatically compare NPU and GPU profile data, helping users perform cross-platform performance calibration and bottleneck analysis.
@@ -130,7 +132,7 @@ msprof-analyze cluster -m calibrate_npu_gpu --profiling_path <npu_profile_path> 
 | --baseline_profiling_path | Required | Specifies the directory of the GPU profile data files. |
 | -o | Optional | Specifies the analysis result output directory. By default, results are saved in the directory specified by `--profiling_path`. |
 | --export_type | Optional | Specifies the output file type. Valid values: `db` (default) or `text`. |
-| --fuzzy_threshold | Optional | Specifies the fuzzy match threshold for NPU and GPU module names, which defaults to `0.8`. |
+| --fuzzy_threshold | Optional | Specifies the fuzzy match threshold for NPU and GPU module names. The value range is 0 to 1. A larger value requires stricter module-name similarity. The default is `0.8`. |
 | --dump_intermediate_results | Optional | Saves the intermediate analysis results (GPU/NPU profile analysis results) in the `{platform}_report_{rank_id}.xlsx` file. By default, this parameter is not specified, and intermediate analysis results are not saved. |
 
 **Example**
@@ -211,12 +213,11 @@ from vllm.sampling_params import BeamSearchParams
 # --- START OF INJECTION ---
 -import nvtx
 +import torch_npu
-+import torch.nn as nn
 import torch.cuda.profiler as cuda_profiler
 original_call = nn.Module.__call__
 
 def custom_call(self, *args, **kwargs):
-+   # Custom call method that adds msTX instrumentation.
++   # Custom call method that adds mstx instrumentation.
     module_name = self.__class__.__name__
 -    nvtx.push_range(module_name)
 +    mstx_id = torch_npu.npu.mstx.range_start(module_name, domain="Module")    # Start Module instrumentation and set the domain to Module.

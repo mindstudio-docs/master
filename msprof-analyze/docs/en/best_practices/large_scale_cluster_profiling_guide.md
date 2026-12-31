@@ -1,4 +1,6 @@
-# Profiling Data Collection and Analysis for Large-Scale Clusters
+# Profile Data Collection and Analysis for Large-Scale Clusters
+
+This document describes profile data collection and analysis for very large-scale clusters. It is intended for users who need to locate ranks and communication domains with imbalanced durations in very large clusters. It presents a complete workflow covering collection level selection, data aggregation, msprof-analyze cluster analysis, and MindStudio Insight visualization, and explains how to identify slow-rank candidates.
 
 ## 1. Background
 
